@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common';
 import { AppGateway } from './app.gateway';
-import { RedisModule } from 'src/redis/redis.module';
 import { JwtModule } from '@nestjs/jwt';
+import { CacheModule } from 'src/cache/cache.module';
 
 @Module({
   providers: [AppGateway],
   exports: [AppGateway],
   imports: [
-    RedisModule,
+    CacheModule,
     JwtModule.register({
       global: true,
       secret: process.env.JWT_SECRET,

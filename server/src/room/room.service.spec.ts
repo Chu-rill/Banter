@@ -4,7 +4,7 @@
 // import { UserRepository } from '../user/user.repository';
 // import { RoomMessageService } from '../room-message/room-message.service';
 // import { AppGateway } from '../gateway/app.gateway';
-// import { RoomRedisService } from '../redis/room.redis';
+// import { RoomCacheService } from '../cache/room.cache';
 // import {
 //   NotFoundException,
 //   BadRequestException,
@@ -22,7 +22,7 @@
 //   let userRepository: jest.Mocked<UserRepository>;
 //   let roomMessageService: jest.Mocked<RoomMessageService>;
 //   let gateway: jest.Mocked<AppGateway>;
-//   let roomRedis: jest.Mocked<RoomRedisService>;
+//   let roomCache: jest.Mocked<RoomCacheService>;
 
 //   const mockRoom = {
 //     id: 'room123',
@@ -69,7 +69,7 @@
 //     broadcast: jest.fn(),
 //   };
 
-//   const mockRoomRedis = {
+//   const mockRoomCache = {
 //     addUserToRoom: jest.fn(),
 //     removeUserFromRoom: jest.fn(),
 //   };
@@ -95,8 +95,8 @@
 //           useValue: mockGateway,
 //         },
 //         {
-//           provide: RoomRedisService,
-//           useValue: mockRoomRedis,
+//           provide: RoomCacheService,
+//           useValue: mockRoomCache,
 //         },
 //       ],
 //     }).compile();
@@ -106,7 +106,7 @@
 //     userRepository = module.get(UserRepository);
 //     roomMessageService = module.get(RoomMessageService);
 //     gateway = module.get(AppGateway);
-//     roomRedis = module.get(RoomRedisService);
+//     roomCache = module.get(RoomCacheService);
 
 //     // Mock the logger to avoid console output during tests
 //     jest.spyOn(Logger.prototype, 'log').mockImplementation();

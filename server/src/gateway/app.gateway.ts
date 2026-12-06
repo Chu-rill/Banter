@@ -10,7 +10,7 @@ import {
   MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { UserRedisService } from 'src/redis/user.redis';
+import { UserCacheService } from 'src/cache/user.cache';
 interface AuthenticatedSocket extends Socket {
   userId?: string;
 }
@@ -26,10 +26,10 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(AppGateway.name);
 
   @WebSocketServer()
-  server: Server;
+  server!: Server;
 
   constructor(
-    private readonly userRedis: UserRedisService,
+    private readonly userCache: UserCacheService,
     private readonly jwtService: JwtService,
   ) {}
 
@@ -44,7 +44,7 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
     this.logger.log(`User ID: ${userId}`);
 
-    await this.userRedis.setUserSocket(userId, client.id);
+    await this.userCache.setUserSocket(userId, client.id);
 
     // Attach userId to socket for later use
     client.data.userId = userId;
@@ -60,9 +60,9 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   async handleDisconnect(client: any) {
     const userId =
-      client.userId || (await this.userRedis.getUserBySocket(client.id));
+      client.userId || (await this.userCache.getUserBySocket(client.id));
     if (userId) {
-      await this.userRedis.removeUserSocket(userId, client.id);
+      await this.userCache.removeUserSocket(userId, client.id);
       this.logger.log(`User ${userId} (${client.id}) disconnected`);
     } else {
       this.logger.log(`Unknown user ${client.id} disconnected`);
