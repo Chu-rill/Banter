@@ -4,9 +4,9 @@ import { DirectMessageGateway } from './direct-message.gateway';
 import { PrismaModule } from 'src/prisma/prisma.module';
 import { DirectMessageRepository } from './direct-message-repository';
 import { GatewayModule } from 'src/gateway/gateway.module';
-import { RedisModule } from 'src/redis/redis.module';
 import { JwtModule } from '@nestjs/jwt';
 import { FriendshipModule } from 'src/friendship/friendship.module';
+import { CacheModule } from 'src/cache/cache.module';
 
 @Module({
   providers: [
@@ -17,7 +17,7 @@ import { FriendshipModule } from 'src/friendship/friendship.module';
   imports: [
     PrismaModule,
     GatewayModule,
-    RedisModule,
+    CacheModule,
     FriendshipModule,
     JwtModule.register({
       global: true,

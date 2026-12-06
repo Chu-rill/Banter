@@ -16,8 +16,8 @@ import {
 import { RoomMessageService } from 'src/room-message/room-message.service';
 import { UserRepository } from 'src/user/user.repository';
 import { AppGateway } from 'src/gateway/app.gateway';
-import { RoomRedisService } from 'src/redis/room.redis';
-import { UserRedisService } from 'src/redis/user.redis';
+import { RoomCacheService } from 'src/cache/room.cache';
+import { UserCacheService } from 'src/cache/user.cache';
 import { SupabaseService } from 'src/file/file.service';
 import { CacheService } from 'src/cache/cache.service';
 
@@ -32,8 +32,8 @@ export class RoomService {
     private userRepository: UserRepository,
     private gateway: AppGateway,
     private roomMessageService: RoomMessageService,
-    private roomRedis: RoomRedisService,
-    private userRedis: UserRedisService,
+    private roomCache: RoomCacheService,
+    private userCache: UserCacheService,
     private supabaseService: SupabaseService,
     private readonly cacheService: CacheService,
   ) {}
@@ -304,10 +304,10 @@ export class RoomService {
       userId,
     );
 
-    // ✅ Remove from Redis
-    const socketId = await this.userRedis.getUserSocket(userId);
+    // ✅ Remove from cache
+    const socketId = await this.userCache.getUserSocket(userId);
     if (socketId) {
-      await this.roomRedis.removeUserFromRoom(userId, roomId);
+      await this.roomCache.removeUserFromRoom(userId, roomId);
 
       // ✅ Emit "user-removed-from-room" to notify others in the room
       this.gateway.server
@@ -442,10 +442,10 @@ export class RoomService {
 
     await this.joinRoom(request.roomId, request.userId);
 
-    // ✅ Add to Redis (so socket can be tracked)
-    const socketId = await this.userRedis.getUserSocket(request.userId);
+    // ✅ Add to cache (so socket can be tracked)
+    const socketId = await this.userCache.getUserSocket(request.userId);
     if (socketId) {
-      await this.roomRedis.addUserToRoom(
+      await this.roomCache.addUserToRoom(
         request.userId,
         request.roomId,
         socketId,

@@ -11,11 +11,11 @@ import { RoomMessageService } from './room-message.service';
 import { Server, Socket } from 'socket.io';
 import { Logger, UseGuards } from '@nestjs/common';
 import { SendRoomMessageDto } from './validation';
-import { RoomRedisService } from 'src/redis/room.redis';
+import { RoomCacheService } from 'src/cache/room.cache';
 import { RoomService } from 'src/room/room.service';
 import { JwtService } from '@nestjs/jwt';
 import { CreateRoomDto, RoomConnectionDto } from 'src/room/validation';
-import { UserRedisService } from 'src/redis/user.redis';
+import { UserCacheService } from 'src/cache/user.cache';
 import { FriendshipService } from 'src/friendship/friendship.service';
 import { UserService } from 'src/user/user.service';
 
@@ -49,14 +49,14 @@ export class RoomMessageGateway
   private typingTimeouts = new Map<string, NodeJS.Timeout>();
 
   @WebSocketServer()
-  server: Server;
+  server!: Server;
 
   constructor(
     private readonly messageService: RoomMessageService,
-    private readonly roomRedis: RoomRedisService,
+    private readonly roomCache: RoomCacheService,
     private readonly roomService: RoomService,
     private readonly jwtService: JwtService,
-    private readonly userRedis: UserRedisService,
+    private readonly userCache: UserCacheService,
     private readonly friendshipService: FriendshipService,
     private readonly userService: UserService,
   ) {}
@@ -75,7 +75,7 @@ export class RoomMessageGateway
     client.data.userId = userId;
     client.userId = userId;
 
-    await this.userRedis.setUserSocket(userId, client.id);
+    await this.userCache.setUserSocket(userId, client.id);
     client.join(userId);
 
     this.server.to(client.id).emit('connection', {
@@ -88,11 +88,11 @@ export class RoomMessageGateway
     let userId = client.data.userId || client.userId;
 
     if (!userId) {
-      userId = await this.userRedis.getUserBySocket(client.id);
+      userId = await this.userCache.getUserBySocket(client.id);
     }
 
     if (userId) {
-      await this.userRedis.removeUserSocket(userId, client.id);
+      await this.userCache.removeUserSocket(userId, client.id);
     }
   }
 
@@ -136,7 +136,7 @@ export class RoomMessageGateway
     try {
       const room = await this.roomService.createRoom(data, senderId);
 
-      await this.roomRedis.addUserToRoom(senderId, room.data.id, client.id);
+      await this.roomCache.addUserToRoom(senderId, room.data.id, client.id);
 
       // Send confirmation to sender
       client.emit('room-created', room);
@@ -145,7 +145,7 @@ export class RoomMessageGateway
       client.emit('create:error', {
         message: 'Failed to create room',
         userId: client.id,
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
       });
     }
   }
@@ -201,7 +201,7 @@ export class RoomMessageGateway
         mediaUrl,
         mediaType,
       );
-      const roomSocketId = await this.roomRedis.getUsersocketByRoomId(
+      const roomSocketId = await this.roomCache.getUsersocketByRoomId(
         senderId,
         roomId,
       );
@@ -224,7 +224,7 @@ export class RoomMessageGateway
       client.emit('dm:error', {
         message: 'Failed to send message',
         receiverId: data.roomId,
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
       });
     }
   }
@@ -272,7 +272,7 @@ export class RoomMessageGateway
     const userId = client.userId!;
     if (!userId) return [];
 
-    const rooms = await this.roomRedis.getUserRooms(userId);
+    const rooms = await this.roomCache.getUserRooms(userId);
     return rooms;
   }
 
@@ -286,9 +286,9 @@ export class RoomMessageGateway
     // Pass client.id as socketId
     const result = await this.roomService.joinRoom(roomId, userId);
 
-    await this.roomRedis.addUserToRoom(userId, roomId, client.id);
+    await this.roomCache.addUserToRoom(userId, roomId, client.id);
 
-    const roomSocketId = await this.roomRedis.getUsersocketByRoomId(
+    const roomSocketId = await this.roomCache.getUsersocketByRoomId(
       userId,
       roomId,
     );
@@ -320,8 +320,8 @@ export class RoomMessageGateway
     // Leave the Socket.IO room
     client.leave(roomId);
 
-    // Clean up Redis
-    await this.roomRedis.removeUserFromRoom(userId, roomId);
+    // Clean up cache
+    await this.roomCache.removeUserFromRoom(userId, roomId);
   }
 
   @SubscribeMessage('typing-start')
@@ -491,7 +491,7 @@ export class RoomMessageGateway
 
       // Broadcast status to friends
       for (const friendId of friends) {
-        const friendSocketId = await this.userRedis.getUserSocket(
+        const friendSocketId = await this.userCache.getUserSocket(
           friendId.friend.id,
         );
         if (friendSocketId) {

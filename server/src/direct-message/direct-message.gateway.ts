@@ -14,7 +14,7 @@ import { Server, Socket } from 'socket.io';
 import { SendDirectMessageDto } from './validation';
 import { WsAuthGuard } from 'src/guards/ws.auth.guard';
 import { WsUser } from 'src/utils/decorator/ws.decorator';
-import { UserRedisService } from 'src/redis/user.redis';
+import { UserCacheService } from 'src/cache/user.cache';
 import { FriendshipService } from 'src/friendship/friendship.service';
 
 interface AuthenticatedSocket extends Socket {
@@ -35,11 +35,11 @@ export class DirectMessageGateway
   private readonly logger = new Logger(DirectMessageGateway.name);
 
   @WebSocketServer()
-  server: Server;
+  server!: Server;
 
   constructor(
     private readonly service: DirectMessageService,
-    private readonly userRedis: UserRedisService,
+    private readonly userCache: UserCacheService,
     private readonly friendshipService: FriendshipService,
     private readonly jwtService: JwtService,
   ) {}
@@ -60,7 +60,7 @@ export class DirectMessageGateway
     client.data.userId = userId;
     client.userId = userId;
 
-    await this.userRedis.setUserSocket(userId, client.id);
+    await this.userCache.setUserSocket(userId, client.id);
     client.join(userId);
 
     this.server.to(client.id).emit('connection', {
@@ -75,11 +75,11 @@ export class DirectMessageGateway
     let userId = client.data.userId || client.userId;
 
     if (!userId) {
-      userId = await this.userRedis.getUserBySocket(client.id);
+      userId = await this.userCache.getUserBySocket(client.id);
     }
 
     if (userId) {
-      await this.userRedis.removeUserSocket(userId, client.id);
+      await this.userCache.removeUserSocket(userId, client.id);
       this.logger.log(`User ${userId} disconnected`);
     }
   }
@@ -111,7 +111,7 @@ export class DirectMessageGateway
   // ===== DELIVER OFFLINE MESSAGES =====
   private async deliverOfflineMessages(client: Socket, userId: string) {
     try {
-      const offlineMessages = await this.userRedis.getOfflineMessages(userId);
+      const offlineMessages = await this.userCache.getOfflineMessages(userId);
 
       if (offlineMessages.length > 0) {
         client.emit('dm:offline_messages', {
@@ -170,7 +170,7 @@ export class DirectMessageGateway
         mediaType,
       );
 
-      const receiverSocketId = await this.userRedis.getUserSocket(receiverId);
+      const receiverSocketId = await this.userCache.getUserSocket(receiverId);
 
       // Send confirmation to sender - they should see their own message
       client.emit('dm:sent', savedMessage);
@@ -182,7 +182,7 @@ export class DirectMessageGateway
         this.logger.log(`Message delivered to online user ${receiverId}`);
       } else {
         // Receiver is offline - store message for later delivery
-        await this.userRedis.storeOfflineMessage(receiverId, savedMessage);
+        await this.userCache.storeOfflineMessage(receiverId, savedMessage);
         client.emit('dm:recipient_offline', {
           receiverId,
           messageId: savedMessage.id,
@@ -194,7 +194,7 @@ export class DirectMessageGateway
       client.emit('dm:error', {
         message: 'Failed to send message',
         receiverId,
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
       });
     }
   }
@@ -207,7 +207,7 @@ export class DirectMessageGateway
     @WsUser() senderId: string,
   ) {
     try {
-      const receiverSocketId = await this.userRedis.getUserSocket(
+      const receiverSocketId = await this.userCache.getUserSocket(
         data.receiverId,
       );
 
@@ -261,7 +261,7 @@ export class DirectMessageGateway
       const onlineStatuses = await Promise.all(
         data.userIds.map(async (targetUserId) => ({
           userId: targetUserId,
-          isOnline: await this.userRedis.isUserOnline(targetUserId),
+          isOnline: await this.userCache.isUserOnline(targetUserId),
         })),
       );
 
