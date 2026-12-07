@@ -90,3 +90,54 @@ export function throttle<T extends (...args: unknown[]) => unknown>(
     }
   }
 }
+
+/** "18:02": the clock time a message was sent, in the user's locale. */
+export function formatClock(date: Date | string): string {
+  return new Date(date).toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  })
+}
+
+/** Full date and time, for tooltips on message times. */
+export function formatFullTime(date: Date | string): string {
+  return new Date(date).toLocaleString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "numeric",
+    minute: "2-digit",
+  })
+}
+
+function startOfDay(d: Date) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+}
+
+/** Room-list time: clock today, weekday this week, else a short date. */
+export function formatListTime(date: Date | string): string {
+  const d = new Date(date)
+  const days = Math.round((startOfDay(new Date()) - startOfDay(d)) / 86_400_000)
+  if (days <= 0) return formatClock(d)
+  if (days === 1) return "Yesterday"
+  if (days < 7) return d.toLocaleDateString(undefined, { weekday: "short" })
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short" })
+}
+
+/** Day separator label: Today, Yesterday, or a date. */
+export function dayLabel(date: Date | string): string {
+  const d = new Date(date)
+  const days = Math.round((startOfDay(new Date()) - startOfDay(d)) / 86_400_000)
+  if (days <= 0) return "Today"
+  if (days === 1) return "Yesterday"
+  return d.toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}),
+  })
+}
+
+export function isSameDay(a: Date | string, b: Date | string): boolean {
+  return startOfDay(new Date(a)) === startOfDay(new Date(b))
+}

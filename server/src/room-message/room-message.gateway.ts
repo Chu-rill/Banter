@@ -185,14 +185,19 @@ export class RoomMessageGateway
         });
         return;
       }
-      console.log(
-        `roomId ${roomId},
-        senderId ${senderId},
-        content ${content},
-        mediaUrl ${mediaUrl},
-        type ${type},
-        mediaType ${mediaType}`,
+      // Membership is verified above. If this socket isn't attached to the
+      // room yet (a reconnect racing its join-room), attach it now rather
+      // than rejecting: the old order saved the message, then errored, and a
+      // retry posted it twice.
+      const roomSocketId = await this.roomCache.getUsersocketByRoomId(
+        senderId,
+        roomId,
       );
+      if (!roomSocketId) {
+        await this.roomCache.addUserToRoom(senderId, roomId, client.id);
+        await client.join(roomId);
+      }
+
       const savedMessage = await this.messageService.sendMessage(
         roomId,
         senderId,
@@ -201,18 +206,6 @@ export class RoomMessageGateway
         mediaUrl,
         mediaType,
       );
-      const roomSocketId = await this.roomCache.getUsersocketByRoomId(
-        senderId,
-        roomId,
-      );
-
-      if (!roomSocketId) {
-        return client.emit('message-error', {
-          message: 'You are not connected to this room',
-          receiverId: data.roomId,
-          error: 'not_connected',
-        });
-      }
 
       // Send confirmation to sender
       client.emit('message-sent', savedMessage);
@@ -276,6 +269,20 @@ export class RoomMessageGateway
     return rooms;
   }
 
+  // Last message + unread count per room, for ranking the room list.
+  // Returned as the acknowledgement payload.
+  @SubscribeMessage('get-room-summaries')
+  async handleGetRoomSummaries(@ConnectedSocket() client: AuthenticatedSocket) {
+    const userId = client.userId || client.data.userId;
+    if (!userId) return [];
+    try {
+      return await this.messageService.getRoomSummaries(userId);
+    } catch (error) {
+      this.logger.error('Error fetching room summaries:', error);
+      return [];
+    }
+  }
+
   @SubscribeMessage('join-room')
   async handleJoinRoom(
     @MessageBody() data: RoomConnectionDto,
@@ -283,8 +290,19 @@ export class RoomMessageGateway
   ) {
     const userId = client.userId!;
     const { roomId } = data;
-    // Pass client.id as socketId
-    const result = await this.roomService.joinRoom(roomId, userId);
+    let result: Awaited<ReturnType<RoomService['joinRoom']>>;
+    try {
+      result = await this.roomService.joinRoom(roomId, userId);
+    } catch (error) {
+      // Without this the rejection goes unhandled and the client never
+      // learns why it isn't receiving the room's messages.
+      this.logger.warn(`User ${userId} could not join ${roomId}: ${error}`);
+      client.emit('join-error', {
+        roomId,
+        message: error instanceof Error ? error.message : 'Could not join room',
+      });
+      return;
+    }
 
     await this.roomCache.addUserToRoom(userId, roomId, client.id);
 

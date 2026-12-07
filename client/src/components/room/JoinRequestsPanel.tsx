@@ -3,9 +3,8 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { LoadingCard, InlineLoading } from "@/components/ui/LoadingSpinner";
-import { Check, X, UserCircle, UserIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
-import api from "@/lib/api";
+import { Check } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
 import toast from "react-hot-toast";
 import { roomApi } from "@/lib/api/roomApi";
 import { JoinRequest } from "@/types";
@@ -13,17 +12,12 @@ import { socketService } from "@/lib/socket";
 
 interface JoinRequestsPanelProps {
   roomId: string;
-  onClose?: () => void;
 }
 
-export default function JoinRequestsPanel({
-  roomId,
-  onClose,
-}: JoinRequestsPanelProps) {
+export default function JoinRequestsPanel({ roomId }: JoinRequestsPanelProps) {
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
-  const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
     loadJoinRequests();
@@ -55,7 +49,7 @@ export default function JoinRequestsPanel({
       setRequests(data?.data || []);
     } catch (error) {
       console.error("Failed to load join requests:", error);
-      toast.error("Failed to load join requests");
+      toast.error("Couldn't load join requests. Try again.");
     } finally {
       setLoading(false);
     }
@@ -65,12 +59,12 @@ export default function JoinRequestsPanel({
     try {
       setProcessingId(requestId);
       await roomApi.approveJoinRequest(requestId);
-      toast.success("Join request approved");
+      toast.success("Approved. They're in the room now.");
       setRequests(requests.filter((r) => r.id !== requestId));
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
       console.error("Failed to approve request:", error);
-      toast.error(err.response?.data?.message || "Failed to approve request");
+      toast.error(err.response?.data?.message || "Couldn't approve the request. Try again.");
     } finally {
       setProcessingId(null);
     }
@@ -80,12 +74,12 @@ export default function JoinRequestsPanel({
     try {
       setProcessingId(requestId);
       await roomApi.denyJoinRequest(requestId);
-      toast.success("Join request denied");
+      toast.success("Request declined");
       setRequests(requests.filter((r) => r.id !== requestId));
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
       console.error("Failed to deny request:", error);
-      toast.error(err.response?.data?.message || "Failed to deny request");
+      toast.error(err.response?.data?.message || "Couldn't decline the request. Try again.");
     } finally {
       setProcessingId(null);
     }
@@ -93,89 +87,56 @@ export default function JoinRequestsPanel({
 
   if (loading) {
     return (
-      <div className="p-6">
-        <LoadingCard text="Loading join requests..." />
+      <div>
+        <LoadingCard text="Loading join requests…" />
       </div>
     );
   }
 
+  // Same row pattern as the members list next door.
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h3 className="text-lg font-semibold">Join Requests</h3>
-          <p className="text-sm text-muted-foreground">
-            {requests.length} pending request{requests.length !== 1 ? "s" : ""}
-          </p>
-        </div>
-        {onClose && (
-          <Button variant="ghost" size="icon" onClick={onClose}>
-            <X className="w-5 h-5" />
-          </Button>
-        )}
-      </div>
+    <div>
+      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
+        {requests.length === 0
+          ? "No one's waiting to join."
+          : requests.length === 1
+            ? "1 person wants to join."
+            : `${requests.length} people want to join.`}
+      </p>
 
-      {requests.length === 0 ? (
-        <div className="text-center py-12">
-          <UserCircle className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-          <p className="text-muted-foreground">No pending join requests</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
+      {requests.length > 0 && (
+        <ul className="space-y-1">
           {requests.map((request) => (
-            <div
+            <li
               key={request.id}
-              className="flex items-center justify-between p-4 bg-secondary/50 rounded-lg border border-border"
+              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg p-3 transition-colors hover:bg-muted/50"
             >
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                {imageError || !request.user.avatar ? (
-                  <UserIcon className="w-5 h-5" />
-                ) : (
-                  <img
-                    src={request.user.avatar}
-                    alt={request.user.username}
-                    className="w-10 h-10 rounded-full object-cover"
-                    onError={() => setImageError(true)}
-                  />
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium truncate">
-                    {request.user.username}
-                  </p>
-                  <p className="text-sm text-muted-foreground truncate">
-                    {request.user.email}
-                  </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <Avatar name={request.user.username} src={request.user.avatar} seed={request.user.id} size="md" />
+                <div className="min-w-0">
+                  <p className="callsign truncate text-[15px] font-extrabold">{request.user.username}</p>
+                  <span className="text-xs text-muted-foreground">Wants to join</span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 ml-4">
+              <div className="flex items-center gap-2">
                 {processingId === request.id ? (
                   <InlineLoading />
                 ) : (
                   <>
-                    <Button
-                      size="sm"
-                      onClick={() => handleApprove(request.id)}
-                      className="bg-green-600 hover:bg-green-700 text-white hover:cursor-pointer"
-                    >
-                      <Check className="w-4 h-4 mr-1" />
-                      Approve
+                    <Button size="sm" variant="ghost" onClick={() => handleDeny(request.id)} aria-label={`Decline ${request.user.username}`}>
+                      Decline
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      className="bg-red-600 hover:bg-red-700 text-white hover:cursor-pointer"
-                      onClick={() => handleDeny(request.id)}
-                    >
-                      <X className="w-4 h-4 mr-1" />
-                      Deny
+                    <Button size="sm" onClick={() => handleApprove(request.id)} aria-label={`Let ${request.user.username} in`}>
+                      <Check className="mr-1 size-4" aria-hidden="true" />
+                      Let in
                     </Button>
                   </>
                 )}
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

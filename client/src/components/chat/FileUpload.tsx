@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { Upload, X } from "lucide-react";
+import { Upload } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { uploadApi } from "@/lib/api";
 import { cn, formatFileSize } from "@/lib/utils";
@@ -51,82 +52,63 @@ export default function FileUpload({
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } } };
       console.error("Upload error:", err);
-      setError(error.response?.data?.message || "Upload failed");
+      setError(error.response?.data?.message || "Couldn't upload the file. Try again.");
     } finally {
       setUploading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Overlay */}
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-
-      {/* Upload Box */}
-      <div className="relative w-full max-w-md bg-card border border-border rounded-xl p-6 space-y-5 z-10 bg-black">
-        <div className="flex justify-between items-center">
-          <h2 className="text-lg font-semibold">Upload a File</h2>
-          <Button variant="ghost" size="icon" onClick={onClose}>
-            <X className="w-5 h-5" />
+    <Modal
+      open
+      onClose={onClose}
+      title="Send a file"
+      description="Photos, videos, voice notes or documents"
+      size="sm"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
           </Button>
-        </div>
-
+          <Button onClick={handleUpload} disabled={!selectedFile || uploading}>
+            {uploading ? "Sending…" : "Send file"}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
         {error && (
-          <p className="text-sm text-destructive bg-destructive/10 p-2 rounded-md">
-            {error}
+          <p role="alert" className="rounded-lg border border-destructive/50 p-2.5 text-sm text-destructive">
+            {error}. Try again, or pick a smaller file.
           </p>
         )}
 
         <div
           {...getRootProps()}
           className={cn(
-            "border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors",
-            isDragActive ? "border-primary bg-primary/5" : "border-border"
+            "rounded-xl border-2 border-dashed p-8 text-center transition-colors",
+            isDragActive ? "border-ring bg-accent" : "border-border"
           )}
         >
           <input {...getInputProps()} />
-          <Upload className="mx-auto w-10 h-10 text-muted-foreground mb-3" />
+          <Upload className="mx-auto mb-3 size-9 text-muted-foreground" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">
-            {isDragActive ? "Drop your file here" : "Drag and drop file here"}
+            {isDragActive ? "Drop it here" : "Drag a file here, or"}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">
-            or{" "}
-            <button
-              type="button"
-              onClick={open}
-              className="text-orange-500 hover:cursor-pointer hover:underline"
-            >
-              browse files
-            </button>
-          </p>
+          <Button type="button" variant="outline" size="sm" onClick={open} className="mt-3">
+            Choose a file
+          </Button>
         </div>
 
         {selectedFile && (
-          <div className="flex items-center justify-between border p-3 rounded-md">
-            <p className="text-sm truncate">{selectedFile.name}</p>
-            <p className="text-xs text-muted-foreground">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+            <p className="min-w-0 truncate text-sm font-semibold">{selectedFile.name}</p>
+            <p className="shrink-0 text-xs tabular-nums text-muted-foreground">
               {formatFileSize(selectedFile.size)}
             </p>
           </div>
         )}
-
-        <div className="flex justify-end space-x-3">
-          <Button
-            variant="outline"
-            className=" bg-red-500 hover:bg-red-600 hover:cursor-pointer"
-            onClick={onClose}
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleUpload}
-            className="bg-green-500 hover:bg-green-600 hover:cursor-pointer"
-            disabled={!selectedFile || uploading}
-          >
-            {uploading ? "Uploading..." : "Upload"}
-          </Button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }

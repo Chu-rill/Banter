@@ -387,6 +387,39 @@ export class RoomMessageRepository {
   }
 
   /**
+   * Last message and unread count for every room the user belongs to.
+   * Unlike getRoomsWithUnreadMessages, rooms with nothing unread are kept,
+   * so the client can rank all rooms by last activity.
+   */
+  async getRoomSummaries(userId: string) {
+    const userRooms = await this.prisma.room.findMany({
+      where: { participants: { some: { id: userId } } },
+      select: { id: true },
+    });
+
+    return Promise.all(
+      userRooms.map(async (room) => {
+        const [unreadCount, lastMessage] = await Promise.all([
+          this.getUnreadCount(room.id, userId),
+          this.prisma.message.findFirst({
+            where: { roomId: room.id },
+            orderBy: { createdAt: 'desc' },
+            select: {
+              id: true,
+              type: true,
+              content: true,
+              mediaType: true,
+              createdAt: true,
+              user: { select: { id: true, username: true } },
+            },
+          }),
+        ]);
+        return { roomId: room.id, unreadCount, lastMessage };
+      }),
+    );
+  }
+
+  /**
    * Get rooms with unread messages for a user
    */
   async getRoomsWithUnreadMessages(userId: string) {

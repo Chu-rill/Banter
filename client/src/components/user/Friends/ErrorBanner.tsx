@@ -7,13 +7,14 @@ interface ErrorBannerProps {
 
 export default function ErrorBanner({ message, onClose }: ErrorBannerProps) {
   return (
-    <div className="bg-red-100 text-red-700 p-2 rounded flex items-center justify-between mb-2">
-      <div className="flex items-center gap-2">
-        <AlertCircle size={16} />
-        {message}
-      </div>
-      <button onClick={onClose}>
-        <X size={16} />
+    <div
+      role="alert"
+      className="flex items-center gap-2 rounded-lg border border-on-air/60 bg-card px-3 py-2 text-sm text-foreground"
+    >
+      <AlertCircle className="size-4 shrink-0 text-on-air" aria-hidden="true" />
+      <span className="flex-1">{message}</span>
+      <button type="button" onClick={onClose} aria-label="Dismiss" className="text-muted-foreground hover:text-foreground">
+        <X className="size-4" />
       </button>
     </div>
   );

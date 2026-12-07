@@ -167,6 +167,25 @@ export interface MessageWithUser extends Message {
   isOwn?: boolean;
   senderId: User;
   receiverId: User;
+  /** Client-only: set while an own message is in flight or after it failed.
+   *  Absent once the server has confirmed it. */
+  delivery?: "sending" | "failed";
+  /** Client-only: why a failed message didn't send, when the server said. */
+  failReason?: string;
+}
+
+/** Last message and unread count for a room, from `get-room-summaries`. */
+export interface RoomSummary {
+  roomId: string;
+  unreadCount: number;
+  lastMessage: {
+    id: string;
+    type: Message["type"];
+    content?: string | null;
+    mediaType?: Message["mediaType"] | null;
+    createdAt: string;
+    user: { id: string; username: string };
+  } | null;
 }
 
 export interface TypingUser {

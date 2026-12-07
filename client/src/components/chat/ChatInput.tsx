@@ -1,183 +1,213 @@
 // components/chat/ChatInput.tsx
 "use client";
 
-import { useState, useRef, useCallback } from "react";
-import { Send, Paperclip, Smile, Search } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { CharacterCounter } from "./CharacterCounter";
-import EmojiPicker from "emoji-picker-react";
-import { debounce } from "@/lib/utils";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import { Paperclip, SendHorizontal, Smile } from "lucide-react";
+import dynamic from "next/dynamic";
+import { Theme } from "emoji-picker-react";
+import { useTheme } from "next-themes";
+import { debounce, cn } from "@/lib/utils";
 import { SendMessage } from "@/types";
 
+// The picker is heavy and only opens on demand: keep it out of the chat chunk.
+const EmojiPicker = dynamic(() => import("emoji-picker-react"), {
+  ssr: false,
+  loading: () => (
+    <div className="grid h-[450px] w-[350px] place-items-center rounded-xl border border-border bg-card text-sm text-muted-foreground">
+      Loading emoji…
+    </div>
+  ),
+});
+
 interface ChatInputProps {
-  roomId?: string;
-  friendId?: string;
+  conversationName: string;
   onSendMessage: (message: Partial<SendMessage>) => void;
   onStartTyping: () => void;
   onStopTyping: () => void;
   onOpenFileUpload: () => void;
 }
 
+const MAX_LENGTH = 2000;
+const SHOW_COUNT_FROM = 1800;
+
+const toolButton =
+  "grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
 export default function ChatInput({
-  roomId,
-  friendId,
+  conversationName,
   onSendMessage,
   onStartTyping,
   onStopTyping,
   onOpenFileUpload,
 }: ChatInputProps) {
-  const [newMessage, setNewMessage] = useState("");
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const [isSending, setIsSending] = useState(false);
-  const messageInputRef = useRef<HTMLTextAreaElement>(null);
-  const isTypingRef = useRef(false);
+  const [draft, setDraft] = useState("");
+  const [showEmoji, setShowEmoji] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const emojiBox = useRef<HTMLDivElement>(null);
+  const typing = useRef(false);
+  // Guards against a fast double Enter sending the same draft twice.
+  const lastSent = useRef<{ text: string; at: number } | null>(null);
+  const { resolvedTheme } = useTheme();
+  // A textarea can't ellipsise its placeholder, so the room name only joins
+  // it where there's room to show it whole.
+  const [roomy, setRoomy] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setRoomy(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
-  const debouncedStopTyping = useCallback(
-    debounce(() => {
-      if (isTypingRef.current) {
-        onStopTyping();
-        isTypingRef.current = false;
-      }
-    }, 1000),
+  const stopTypingLater = useMemo(
+    () =>
+      debounce(() => {
+        if (typing.current) {
+          onStopTyping();
+          typing.current = false;
+        }
+      }, 1500),
     [onStopTyping]
   );
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    let value = e.target.value;
+  const fit = () => {
+    const el = field.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  };
 
-    if (e.target.value.trim() && !isTypingRef.current) {
+  // Close the emoji picker on outside click or Escape.
+  useEffect(() => {
+    if (!showEmoji) return;
+    const onDown = (e: MouseEvent) => {
+      if (!emojiBox.current?.contains(e.target as Node)) setShowEmoji(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowEmoji(false);
+        field.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [showEmoji]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    if (value.trim() && !typing.current) {
       onStartTyping();
-      isTypingRef.current = true;
+      typing.current = true;
     }
-
-    if (value.length >= 2000) {
-      if (value.length === 2000 && !value.endsWith("\n")) {
-        value = value.slice(0, 1999) + "\n";
-      }
-    }
-
-    setNewMessage(value);
-
-    if (messageInputRef.current) {
-      messageInputRef.current.style.height = "auto";
-      messageInputRef.current.style.height = `${messageInputRef.current.scrollHeight}px`;
-    }
-
-    debouncedStopTyping();
+    setDraft(value);
+    fit();
+    stopTypingLater();
   };
 
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!newMessage.trim() || isSending) return;
-
-    try {
-      setIsSending(true);
-
-      if (isTypingRef.current) {
-        onStopTyping();
-        isTypingRef.current = false;
-      }
-
-      onSendMessage({
-        content: newMessage.trim(),
-        type: "TEXT",
-      });
-
-      setNewMessage("");
-    } finally {
-      setIsSending(false);
+  const send = useCallback(() => {
+    const text = draft.trim();
+    if (!text) return;
+    const now = Date.now();
+    if (lastSent.current?.text === text && now - lastSent.current.at < 500) return;
+    lastSent.current = { text, at: now };
+    if (typing.current) {
+      onStopTyping();
+      typing.current = false;
     }
-  };
+    onSendMessage({ content: text, type: "TEXT" });
+    setDraft("");
+    requestAnimationFrame(() => {
+      if (field.current) field.current.style.height = "auto";
+    });
+  }, [draft, onSendMessage, onStopTyping]);
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage(e);
-    }
-  };
-
-  const handleEmojiClick = (emojiData: { emoji: string }) => {
-    setNewMessage((prev) => prev + emojiData.emoji);
-    setShowEmojiPicker(false);
-    messageInputRef.current?.focus();
-  };
+  const remaining = MAX_LENGTH - draft.length;
 
   return (
-    <div className="p-2 md:p-4 border-t border-border bg-card/50 backdrop-blur-sm safe-area-inset-bottom">
-      {showEmojiPicker && (
-        <div className="absolute bottom-20 right-4 z-50">
-          <EmojiPicker
-            onEmojiClick={handleEmojiClick}
-            theme={
-              (document.documentElement.classList.contains("dark")
-                ? "dark"
-                : "light") as import("emoji-picker-react").Theme
-            }
-          />
-        </div>
-      )}
-
+    <div className="border-t border-border bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 md:px-6 md:pb-[max(1.25rem,env(safe-area-inset-bottom))] short:md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <form
-        onSubmit={handleSendMessage}
-        className="flex items-start gap-3 mb-5"
-        aria-label="Send message"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+        aria-label="Send a message"
+        className="relative flex items-end gap-2 rounded-2xl border border-input bg-card p-1.5 pl-2 focus-within:border-ring focus-within:ring-1 focus-within:ring-ring"
       >
-        <div className="flex-1 relative">
-          <textarea
-            ref={messageInputRef}
-            value={newMessage}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-            placeholder="Type a message..."
-            className="w-full pr-16 md:pr-20 resize-none min-h-[40px] max-h-32 text-base whitespace-pre-wrap overflow-wrap-anywhere border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 leading-5"
-            maxLength={2000}
-            disabled={isSending}
-            rows={1}
-            style={{
-              fontSize: "16px",
-              wordWrap: "break-word",
-              overflowWrap: "break-word",
-            }}
-          />
+        <button type="button" onClick={onOpenFileUpload} aria-label="Attach a file" title="Attach a file" className={toolButton}>
+          <Paperclip className="size-[18px]" />
+        </button>
 
-          <div className="absolute right-2 top-2 flex items-center space-x-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="w-8 h-8"
-              onClick={onOpenFileUpload}
-            >
-              <Paperclip className="w-4 h-4" />
-            </Button>
+        <textarea
+          ref={field}
+          value={draft}
+          onChange={handleChange}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              send();
+            }
+          }}
+          rows={1}
+          dir="auto"
+          maxLength={MAX_LENGTH}
+          placeholder={roomy ? `Say something to ${conversationName}…` : "Say something…"}
+          enterKeyHint="send"
+          aria-label={`Message ${conversationName}`}
+          className="max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-1 py-[7px] text-base leading-[22px] text-foreground placeholder:text-muted-foreground placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap [&::placeholder]:overflow-hidden [&::placeholder]:text-ellipsis [&::placeholder]:whitespace-nowrap focus:outline-none"
+        />
 
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="w-8 h-8"
-              onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-              aria-label="Insert emoji"
-            >
-              <Smile className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-
-        <div className="flex items-center content-between">
-          {/* <CharacterCounter current={newMessage.length} /> */}
-          <Button
-            type="submit"
-            size="icon"
-            disabled={!newMessage.trim() || isSending}
-            className="flex-shrink-0 mt-[2px]"
-            aria-label="Send"
+        {/* Touch keyboards carry their own emoji; the picker is for mouse and keyboard. */}
+        <div ref={emojiBox} className="relative [@media(pointer:coarse)]:hidden">
+          <button
+            type="button"
+            onClick={() => setShowEmoji((v) => !v)}
+            aria-label="Insert emoji"
+            aria-expanded={showEmoji}
+            title="Emoji"
+            className={cn(toolButton, showEmoji && "bg-accent text-foreground")}
           >
-            <Send className="w-5 h-5" />
-          </Button>
+            <Smile className="size-[18px]" />
+          </button>
+          {showEmoji && (
+            <div className="absolute bottom-full right-0 z-40 mb-2">
+              <EmojiPicker
+                onEmojiClick={({ emoji }) => {
+                  setDraft((prev) => prev + emoji);
+                  setShowEmoji(false);
+                  field.current?.focus();
+                }}
+                theme={resolvedTheme === "dark" ? Theme.DARK : Theme.LIGHT}
+                lazyLoadEmojis
+              />
+            </div>
+          )}
         </div>
+
+        <button
+          type="submit"
+          disabled={!draft.trim()}
+          aria-label="Send"
+          className="callsign grid h-9 min-w-9 shrink-0 place-items-center rounded-xl bg-primary px-2.5 text-sm sm:px-4 font-extrabold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <SendHorizontal className="size-[18px] sm:hidden" aria-hidden="true" />
+          <span className="hidden sm:inline">Send</span>
+        </button>
       </form>
+      {draft.length >= SHOW_COUNT_FROM && (
+        <p
+          className={cn(
+            "mt-1 text-right text-xs tabular-nums",
+            remaining <= 50 ? "font-bold text-on-air" : "text-muted-foreground"
+          )}
+          aria-live="polite"
+        >
+          {remaining} characters left
+        </p>
+      )}
     </div>
   );
 }

@@ -1,16 +1,17 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { withAuth } from "@/contexts/AuthContext";
-import ChatSidebar from "../../components/chat/ChatSidebar";
+import { useState, useEffect, useRef } from "react";
+import { withAuth, useAuth } from "@/contexts/AuthContext";
+import ChatSidebar, { SidebarTab } from "../../components/chat/ChatSidebar";
+import type { FriendsTab } from "@/components/user/Friends/FriendsPanel";
+import CreateRoomModal from "@/components/room/RoomModal";
+import { useRooms } from "@/contexts/RoomsContext";
+import { Plus, UserPlus } from "lucide-react";
 import ChatWindow from "../../components/chat/ChatWindow";
 import UserProfile from "../../components/user/UserProfile";
-import {
-  NotificationSystem,
-  useNotifications,
-} from "../../components/ui/NotificationSystem";
 import ThemeCustomizer from "../../components/ui/ThemeCustomizer";
 import { Room, User } from "@/types";
+import { cn } from "@/lib/utils";
 import { socketService } from "@/lib/socket";
 import { roomApi } from "@/lib/api/roomApi";
 
@@ -18,12 +19,23 @@ function ChatPage() {
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
   const [selectedFriend, setSelectedFriend] = useState<User | null>(null);
   const [showProfile, setShowProfile] = useState(false);
-  // Start with sidebar collapsed on mobile (will be expanded on desktop via CSS)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [showThemeCustomizer, setShowThemeCustomizer] = useState(false);
+  const [showCreateRoom, setShowCreateRoom] = useState(false);
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>("rooms");
+  const [friendsStartTab, setFriendsStartTab] = useState<FriendsTab>("all");
+  // "Add a friend" lands on the Add tab, not an empty friends list.
+  const findFriends = () => {
+    setFriendsStartTab("add");
+    setSidebarTab("friends");
+  };
+  const changeSidebarTab = (tab: SidebarTab) => {
+    setFriendsStartTab("all");
+    setSidebarTab(tab);
+  };
+  const { loadRooms, rooms } = useRooms();
+  const { user } = useAuth();
+  const hasRooms = rooms.some((r) => r.participants?.some((p) => p.id === user?.id));
 
-  const { notifications, removeNotification } =
-    useNotifications();
 
   // Listen for room member changes via WebSocket and refetch room data
   useEffect(() => {
@@ -55,128 +67,150 @@ function ChatPage() {
     };
   }, [selectedRoom?.id]);
 
-  const handleSelectRoom = (room: Room) => {
-    setSelectedRoom(room);
-    setSelectedFriend(null); // Clear friend selection
-    // Auto-collapse sidebar on mobile when selecting a chat
-    if (window.innerWidth < 768) {
-      setSidebarCollapsed(true);
+  // On a phone a conversation is its own screen, so it gets its own history
+  // entry: the system back gesture returns to the room list instead of
+  // leaving Banter. Switching conversations replaces nothing; only the first
+  // open from the list pushes.
+  const pushedEntry = useRef(false);
+  const isPhone = () => window.matchMedia("(max-width: 767px)").matches;
+
+  const openConversation = () => {
+    if (!pushedEntry.current && !selectedRoom && !selectedFriend && isPhone()) {
+      window.history.pushState({ banterConversation: true }, "");
+      pushedEntry.current = true;
     }
+  };
+
+  useEffect(() => {
+    const onPop = () => {
+      if (!pushedEntry.current) return;
+      pushedEntry.current = false;
+      setSelectedRoom(null);
+      setSelectedFriend(null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const handleSelectRoom = (room: Room) => {
+    openConversation();
+    setSelectedRoom(room);
+    setSelectedFriend(null);
   };
 
   const handleSelectFriend = (friend: User) => {
+    openConversation();
     setSelectedFriend(friend);
-    setSelectedRoom(null); // Clear room selection
-    // Auto-collapse sidebar on mobile when selecting a chat
-    if (window.innerWidth < 768) {
-      setSidebarCollapsed(true);
-    }
+    setSelectedRoom(null);
   };
 
-  // Handle window resize for responsive behavior
-  useEffect(() => {
-    const handleResize = () => {
-      // On desktop (md breakpoint), keep sidebar open
-      if (window.innerWidth >= 768) {
-        setSidebarCollapsed(false);
-      }
-    };
+  const closeConversation = () => {
+    if (pushedEntry.current) {
+      // Unwind our own entry; the popstate handler clears the selection.
+      window.history.back();
+      return;
+    }
+    setSelectedRoom(null);
+    setSelectedFriend(null);
+  };
 
-    // Set initial state
-    handleResize();
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  const hasConversation = !!(selectedRoom || selectedFriend);
 
   return (
-    <div className="h-screen bg-background flex overflow-hidden relative">
-      {/* Mobile backdrop - show when sidebar is open (NOT collapsed) on mobile */}
-      {!sidebarCollapsed && (selectedRoom || selectedFriend) && !showProfile && (
-        <div
-          className="fixed inset-0 bg-black/50 z-40 md:hidden"
-          onClick={() => setSidebarCollapsed(true)}
-        />
-      )}
+    <div className="flex h-dvh overflow-hidden bg-background pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+      {/* Phone: the room list is home and a conversation takes the whole
+          screen. Desktop: both, side by side. */}
+      <ChatSidebar
+        selectedRoom={selectedRoom}
+        selectedFriend={selectedFriend}
+        onSelectRoom={handleSelectRoom}
+        onSelectFriend={handleSelectFriend}
+        onShowProfile={() => setShowProfile(true)}
+        onShowAppearance={() => setShowThemeCustomizer(true)}
+        onCreateRoom={() => setShowCreateRoom(true)}
+        activeTab={sidebarTab}
+        onTabChange={changeSidebarTab}
+        onFindFriends={findFriends}
+        friendsStartTab={friendsStartTab}
+        className={cn(
+          "w-full md:w-[336px] md:shrink-0",
+          hasConversation && "hidden md:flex"
+        )}
+      />
 
-      {/* Sidebar - hide when profile is showing */}
-      {!showProfile && (
-        <ChatSidebar
-          selectedRoom={selectedRoom}
-          selectedFriend={selectedFriend}
-          onSelectRoom={handleSelectRoom}
-          onSelectFriend={handleSelectFriend}
-          collapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
-          onShowProfile={() => setShowProfile(true)}
-        />
-      )}
-
-      {/* Main Chat Area - hide when profile is showing */}
-      {!showProfile && (
-        <div className="flex-1 flex flex-col min-w-0">
-          {selectedRoom || selectedFriend ? (
-            <ChatWindow
-              room={selectedRoom || undefined}
-              friend={selectedFriend || undefined}
-              onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
-              onLeaveRoom={() => {
-                setSelectedRoom(null);
-                setSelectedFriend(null);
-              }}
-            />
-          ) : (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="text-center space-y-4">
-                <div className="w-24 h-24 bg-gradient-to-r from-purple-600 to-blue-600 rounded-full flex items-center justify-center mx-auto">
-                  <svg
-                    className="w-12 h-12 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-                    />
-                  </svg>
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold text-foreground">
-                    Welcome to Banter!
-                  </h3>
-                  <p className="text-muted-foreground max-w-sm">
-                    Select a conversation from the sidebar to start chatting, or
-                    create a new room to begin.
-                  </p>
-                </div>
+      <main
+        className={cn(
+          "min-w-0 flex-1 flex-col",
+          hasConversation ? "flex" : "hidden md:flex"
+        )}
+      >
+        {hasConversation ? (
+          <ChatWindow
+            key={selectedRoom?.id ?? selectedFriend?.id}
+            room={selectedRoom || undefined}
+            friend={selectedFriend || undefined}
+            onBack={closeConversation}
+            onLeaveRoom={closeConversation}
+          />
+        ) : (
+          <div className="flex flex-1 items-center justify-center p-8">
+            <div className="max-w-sm text-center">
+              <h1 className="callsign text-4xl font-black leading-none">
+                Pick a room, or start the banter
+              </h1>
+              <p className="mt-3 text-[15px] text-muted-foreground">
+                {hasRooms
+                  ? "Choose a conversation on the left, make a new room for your crew, or add a friend to message."
+                  : "Join a public room on the left to say hello, start one for your crew, or add a friend to message."}
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateRoom(true)}
+                  className="callsign inline-flex items-center gap-1.5 rounded-lg bg-signal px-4 py-2.5 text-sm font-extrabold text-signal-foreground transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <Plus className="size-4" aria-hidden="true" />
+                  New room
+                </button>
+                <button
+                  type="button"
+                  onClick={findFriends}
+                  className="callsign inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-extrabold transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <UserPlus className="size-4" aria-hidden="true" />
+                  Add a friend
+                </button>
               </div>
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
+      </main>
 
-      {/* Profile Panel */}
+      {/* Profile opens over the live layout, so drafts and scroll survive. */}
       {showProfile && (
         <UserProfile
           onClose={() => setShowProfile(false)}
-          onOpenThemeCustomizer={() => setShowThemeCustomizer(true)}
+          onOpenThemeCustomizer={() => {
+            setShowProfile(false);
+            setShowThemeCustomizer(true);
+          }}
         />
       )}
 
-      {/* Theme Customizer */}
+      <CreateRoomModal
+        isOpen={showCreateRoom}
+        onClose={() => setShowCreateRoom(false)}
+        onRoomCreated={(room: Room) => {
+          handleSelectRoom(room);
+          loadRooms();
+        }}
+      />
+
       <ThemeCustomizer
         isOpen={showThemeCustomizer}
         onClose={() => setShowThemeCustomizer(false)}
       />
 
-      {/* Notification System */}
-      <NotificationSystem
-        notifications={notifications}
-        onRemove={removeNotification}
-      />
     </div>
   );
 }

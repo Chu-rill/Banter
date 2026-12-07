@@ -1,11 +1,7 @@
 import {
   AuthResponse,
-  Friend,
   Message,
   MessageResponse,
-  Room,
-  RoomResponse,
-  RoomsResponse,
   User,
   UserResponse,
 } from "@/types";
@@ -134,7 +130,6 @@ api.interceptors.response.use(
         throw new Error("No refresh token available");
       }
 
-      console.log("Attempting to refresh access token...");
 
       // Call refresh endpoint using base axios (not the intercepted instance)
       const response = await axios.post(
@@ -143,12 +138,10 @@ api.interceptors.response.use(
         { headers: { "Content-Type": "application/json" } }
       );
 
-      console.log("Refresh response:", response.data);
 
       const { data } = response;
 
       if (data?.data?.token && data?.data?.refreshToken) {
-        console.log("Token refreshed successfully");
         TokenStorage.setToken(data.data.token);
         TokenStorage.setRefreshToken(data.data.refreshToken);
 
@@ -260,7 +253,6 @@ export const authApi = {
 
   // verifyEmail: async (token: string) => {
   //   const { data } = await api.get(`/auth/verify-email?token=${token}`);
-  //   console.log("verifyEmail response", data);
 
   //   if (data.token) {
   //     TokenStorage.setToken(data.token);
@@ -357,7 +349,6 @@ export const uploadApi = {
     const { data } = await api.post("/users/me/avatar", formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
-    console.log("uploadAvatar response:", data);
     return data;
   },
 

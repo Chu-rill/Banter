@@ -17,11 +17,11 @@ const spinnerVariants = cva(
         '2xl': 'w-16 h-16 border-4',
       },
       variant: {
-        default: 'border-primary border-t-transparent',
+        default: 'border-ring border-t-transparent',
         light: 'border-white/30 border-t-white',
-        dark: 'border-gray-800/30 border-t-gray-800',
+        dark: 'border-foreground/30 border-t-foreground',
         accent: 'border-accent/30 border-t-accent',
-        gradient: 'border-transparent bg-gradient-to-tr from-purple-600 to-blue-600 bg-clip-border',
+        gradient: 'border-ring/30 border-t-ring',
       },
     },
     defaultVariants: {
@@ -67,7 +67,7 @@ export function LoadingOverlay({
     <div
       className={cn(
         "fixed inset-0 z-50 flex items-center justify-center",
-        transparent ? "bg-black/30 backdrop-blur-sm" : "bg-background/80"
+        transparent ? "bg-[#0B0D26]/40" : "bg-background/80"
       )}
     >
       <div className="bg-card border border-border rounded-xl p-8 shadow-2xl">

@@ -17,7 +17,6 @@ export default function GlobalCallHandler() {
       const customEvent = event as CustomEvent<CallState>;
       const { roomId, isVideoCall } = customEvent.detail;
 
-      console.log("🎥 GlobalCallHandler: Joining call", { roomId, isVideoCall });
       setActiveCall({ roomId, isVideoCall });
     };
 

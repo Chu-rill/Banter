@@ -63,37 +63,39 @@ export default function CreateRoom({
       onClose();
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } } };
-      setError(error.response?.data?.message || "Failed to create room.");
+      setError(error.response?.data?.message || "Couldn't create the room. Try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-5">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       {error && (
-        <div className="flex items-center space-x-2 p-4 border rounded-lg bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800">
-          <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
-          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        <div className="flex items-center space-x-2 p-4 border rounded-lg bg-card border-destructive/50">
+          <AlertCircle className="w-5 h-5 text-destructive" />
+          <p className="text-sm text-destructive">{error}</p>
         </div>
       )}
 
       <div className="space-y-2">
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-          Room Name
+        <label htmlFor="room-name" className="block text-sm font-medium text-foreground">
+          Room name
         </label>
         <Input
+          id="room-name"
           {...register("name")}
-          placeholder="Enter room name"
+          placeholder="e.g. Saturday 5-a-side"
           error={errors.name?.message}
         />
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-          Description (Optional)
+        <label htmlFor="room-description" className="block text-sm font-medium text-foreground">
+          Description (optional)
         </label>
         <Input
+          id="room-description"
           {...register("description")}
           placeholder="What's this room about?"
           error={errors.description?.message}
@@ -101,62 +103,54 @@ export default function CreateRoom({
       </div>
 
       <div className="space-y-3">
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-          Room Type
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          {(["PUBLIC", "PRIVATE"] as const).map((type) => (
-            <button
-              key={type}
-              type="button"
-              onClick={() => setValue("type", type)}
-              className={cn(
-                "p-4 border-2 rounded-xl text-left transition-all",
-                watchType === type
-                  ? "border-purple-500 bg-purple-50 dark:bg-purple-900/20"
-                  : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
-              )}
-            >
-              <div className="flex items-center space-x-3">
-                <div
+        <p id="room-type-label" className="block text-sm font-medium text-foreground">
+          Who can join
+        </p>
+        <div role="radiogroup" aria-labelledby="room-type-label" className="grid grid-cols-2 gap-3">
+          {(["PUBLIC", "PRIVATE"] as const).map((type) => {
+            const on = watchType === type;
+            return (
+              <button
+                key={type}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setValue("type", type)}
+                className={cn(
+                  "relative flex items-center gap-3 rounded-xl border-2 p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  on ? "border-ring bg-accent" : "border-border hover:border-input"
+                )}
+              >
+                <span
                   className={cn(
-                    "w-10 h-10 rounded-lg flex items-center justify-center",
-                    watchType === type
-                      ? "bg-purple-600 text-white"
-                      : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400"
+                    "grid size-10 shrink-0 place-items-center rounded-lg",
+                    on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                   )}
                 >
-                  {type === "PUBLIC" ? (
-                    <Globe className="w-5 h-5" />
-                  ) : (
-                    <Lock className="w-5 h-5" />
-                  )}
-                </div>
-                <div className="flex-1">
-                  <p className="font-medium text-sm">
-                    {type === "PUBLIC" ? "Public" : "Private"}
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {type === "PUBLIC" ? "Anyone can join" : "Invite only"}
-                  </p>
-                </div>
-                {watchType === type && (
-                  <Check className="w-4 h-4 text-purple-600" />
-                )}
-              </div>
-            </button>
-          ))}
+                  {type === "PUBLIC" ? <Globe className="size-5" /> : <Lock className="size-5" />}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{type === "PUBLIC" ? "Public" : "Private"}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {type === "PUBLIC" ? "Anyone can join" : "You approve who joins"}
+                  </span>
+                </span>
+                {on && <Check className="absolute right-2.5 top-2.5 size-4 text-foreground" aria-hidden="true" />}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-          Max Participants
+        <label htmlFor="room-max" className="block text-sm font-medium text-foreground">
+          Member limit
         </label>
         <select
+          id="room-max"
           {...register("maxParticipants", { valueAsNumber: true })}
           defaultValue={10}
-          className="w-[180px] rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+          className="h-11 w-full max-w-[12rem] rounded-lg border border-input bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
         >
           {Array.from({ length: 99 }, (_, i) => i + 2).map((num) => (
             <option key={num} value={num}>
@@ -166,7 +160,7 @@ export default function CreateRoom({
         </select>
       </div>
 
-      <div className="flex items-center justify-end gap-3 pt-4">
+      <div className="flex items-center justify-end gap-3 border-t border-border pt-5">
         <Button
           type="button"
           variant="outline"
@@ -178,10 +172,9 @@ export default function CreateRoom({
         <Button
           type="submit"
           loading={isSubmitting}
-          className="bg-gradient-to-r from-purple-600 to-blue-600 text-white"
           disabled={isSubmitting}
         >
-          Create Room
+          Create room
         </Button>
       </div>
     </form>

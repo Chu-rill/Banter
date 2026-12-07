@@ -1,69 +1,190 @@
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 
+/* Dark mode follows the next-themes class, not only the OS preference. */
+@custom-variant dark (&:where(.dark, .dark *));
+/* Phones in landscape and other squat windows: give the height back to messages. */
+@custom-variant short (@media (max-height: 520px));
+
+/* Map the HSL token triplets below onto Tailwind v4 colour utilities
+   (bg-primary, text-muted-foreground, ring-ring, border-border, ...). */
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --color-message-bubble: hsl(var(--message-bubble));
+  --color-message-bubble-own: hsl(var(--message-bubble-own));
+  --color-message-bubble-own-foreground: hsl(var(--message-bubble-own-foreground));
+  --color-online-indicator: hsl(var(--online-indicator));
+  --color-typing-indicator: hsl(var(--typing-indicator));
+  --color-on-air: hsl(var(--on-air));
+  --color-on-air-foreground: hsl(var(--on-air-foreground));
+  --color-signal: hsl(var(--signal));
+  --color-signal-foreground: hsl(var(--signal-foreground));
+  --color-online: hsl(var(--online));
+  --color-rail: hsl(var(--rail));
+  --color-rail-foreground: hsl(var(--rail-foreground));
+  --color-rail-muted: hsl(var(--rail-muted));
+
+  /* Archivo (with its width axis) is loaded by next/font in layout.tsx. */
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+}
+
+/* Station call-sign lettering: Archivo's condensed width, set in caps.
+   Used for room and person names, the wordmark and short live labels. */
+/* The call-sign voice: Archivo's condensed width at heavy weight, in the
+   words' own case. No all-caps; it read as shouting in a chat app. */
+@utility callsign {
+  font-variation-settings: "wdth" 68;
+  letter-spacing: 0;
+}
+
+/* At label sizes the condensed cut gets cramped in mixed case; open it up.
+   Headings, room names and the wordmark keep the full condensed voice. */
+@layer utilities {
+  .callsign:is(.text-xs, .text-sm, .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-\[13px\], .text-\[14px\]),
+  :is(.text-xs, .text-sm, .text-\[11px\], .text-\[12px\], .text-\[13px\]) > .callsign {
+    font-variation-settings: "wdth" 90;
+    letter-spacing: 0.005em;
+  }
+}
+
 @layer base {
+  /* Banter: the Phone-in Show world. Broadcast-blue rail, a cool light
+     studio ground, on-air red reserved for live states, signal yellow for
+     creation. Dark mode is ink-blue night, never black. */
   :root {
-    --background: 0 0% 98%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 225 30.8% 94.9%;
+    --foreground: 236.8 48.7% 15.3%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 236.8 48.7% 15.3%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 262.1 83.3% 57.8%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 262.1 83.3% 57.8%;
-    --radius: 0.5rem;
+    --popover-foreground: 236.8 48.7% 15.3%;
+    --primary: 237.1 60.6% 26.9%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 228 36.6% 92%;
+    --secondary-foreground: 236.8 48.7% 15.3%;
+    --muted: 230 31.6% 92.5%;
+    --muted-foreground: 233.7 17.4% 42.7%;
+    --accent: 232.9 51.5% 93.5%;
+    --accent-foreground: 237.1 60.6% 26.9%;
+    --destructive: 4.2 73.6% 46.1%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 229.4 29.8% 88.8%;
+    --input: 233 18% 57%;
+    --ring: 237.1 60.6% 26.9%;
+    --radius: 0.75rem;
 
-    /* Chat specific colors */
-    --message-bubble: 210 40% 96.1%;
-    --message-bubble-own: 262.1 83.3% 57.8%;
-    --message-bubble-own-foreground: 210 40% 98%;
-    --online-indicator: 142.1 76.2% 36.3%;
-    --typing-indicator: 215.4 16.3% 46.9%;
+    /* Live states only: typing, live call, unread, connection. */
+    --on-air: 4.2 73.6% 46.1%;
+    --on-air-foreground: 0 0% 100%;
+    /* Creation actions (New room). */
+    --signal: 45.1 96% 48.4%;
+    --signal-foreground: 236.8 48.7% 15.3%;
+    --online: 146.7 67% 36.9%;
 
-    /* font */
-    --font-sans: "Manrope", system-ui, sans-serif;
-    --font-mono: "DM Mono", monospace;
+    /* The broadcast-blue sidebar. */
+    --rail: 237.1 60.6% 26.9%;
+    --rail-foreground: 0 0% 100%;
+    --rail-muted: 235.4 38.6% 80.2%;
+
+    --message-bubble: 0 0% 100%;
+    --message-bubble-own: 237.1 60.6% 26.9%;
+    --message-bubble-own-foreground: 0 0% 100%;
+    --online-indicator: 146.7 67% 36.9%;
+    --typing-indicator: 4.2 73.6% 46.1%;
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
+    --background: 236.5 54.8% 12.2%;
+    --foreground: 230 46.2% 94.9%;
+    --card: 236.1 50% 18%;
+    --card-foreground: 230 46.2% 94.9%;
+    --popover: 236.1 50% 18%;
+    --popover-foreground: 230 46.2% 94.9%;
+    --primary: 237 58% 34%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 235.3 45.1% 22.2%;
+    --secondary-foreground: 230 46.2% 94.9%;
+    --muted: 235.3 45.1% 22.2%;
+    --muted-foreground: 232.7 28.7% 72%;
+    --accent: 235.5 48.9% 26.9%;
+    --accent-foreground: 230 46.2% 94.9%;
+    --destructive: 4.8 100% 68.4%;
+    --destructive-foreground: 236.5 54.8% 12.2%;
+    --border: 235.6 41.5% 25.5%;
+    --input: 233 32% 52%;
+    --ring: 232 60% 78%;
 
-    /* Chat specific colors for dark mode */
-    --message-bubble: 240 3.7% 15.9%;
-    --message-bubble-own: 262 100% 67%;
-    --message-bubble-own-foreground: 0 0% 98%;
-    --online-indicator: 120 100% 40%;
-    --typing-indicator: 240 5% 64.9%;
+    --on-air: 4.8 100% 68.4%;
+    --on-air-foreground: 236.5 54.8% 12.2%;
+    --signal: 45.1 96% 48.4%;
+    --signal-foreground: 236.8 48.7% 15.3%;
+    --online: 149 58.6% 49.2%;
+
+    --rail: 237.5 65.1% 21.4%;
+    --rail-foreground: 0 0% 100%;
+    --rail-muted: 235.4 38.6% 80.2%;
+
+    --message-bubble: 236.1 50% 18%;
+    --message-bubble-own: 237 58% 34%;
+    --message-bubble-own-foreground: 0 0% 100%;
+    --online-indicator: 149 58.6% 49.2%;
+    --typing-indicator: 4.8 100% 68.4%;
+  }
+}
+
+@layer base {
+  /* Inside the broadcast-blue sidebar the surface tokens re-map, so any
+     component placed there (room rows, the Friends panel) reads correctly
+     on blue without its own variants. */
+  .rail-scope {
+    --background: var(--rail);
+    --foreground: var(--rail-foreground);
+    --card: 237.1 52% 32%;
+    --card-foreground: var(--rail-foreground);
+    --popover: 237.1 52% 32%;
+    --popover-foreground: var(--rail-foreground);
+    --primary: 0 0% 100%;
+    --primary-foreground: 237.1 60.6% 26.9%;
+    --secondary: 237.1 48% 34%;
+    --secondary-foreground: var(--rail-foreground);
+    --muted: 237.1 48% 34%;
+    --muted-foreground: var(--rail-muted);
+    --accent: 237.1 48% 36%;
+    --accent-foreground: var(--rail-foreground);
+    --border: 237.1 42% 38%;
+    --input: 237.1 42% 40%;
+    --ring: 0 0% 100%;
+    background-color: hsl(var(--rail));
+    color: hsl(var(--rail-foreground));
+  }
+
+  .dark .rail-scope {
+    --card: 237.5 52% 27%;
+    --popover: 237.5 52% 27%;
+    --secondary: 237.5 48% 28%;
+    --muted: 237.5 48% 28%;
+    --accent: 237.5 46% 30%;
+    --border: 237.5 40% 32%;
+    --input: 237.5 40% 34%;
+    --primary-foreground: 237.5 65.1% 21.4%;
   }
 }
 
@@ -76,21 +197,28 @@
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
     font-feature-settings: "rlig" 1, "calt" 1;
-    font-family: var(--font-sans);
+    font-family: var(--font-archivo), system-ui, sans-serif;
+    caret-color: hsl(var(--ring));
     margin: 0;
     padding: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   html {
     scroll-behavior: smooth;
   }
+
+  /* No single word stranded on the last line of a paragraph. */
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: hsl(var(--primary) / 0.25);
+  }
 }
 
 @layer components {
-  .fontStyle {
-    font-family: var(--font-mono);
-  }
   /* Custom scrollbar for chat areas */
   .scrollbar-thin {
     scrollbar-width: thin;
@@ -114,325 +242,16 @@
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground));
   }
+}
 
-  /* Animation utilities */
-  .animate-pulse-slow {
-    animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
+@keyframes modal-fade {
+  from { opacity: 0; }
+}
 
-  .animate-bounce-gentle {
-    animation: bounce-gentle 1s ease-in-out infinite;
-  }
+@keyframes modal-rise {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); }
+}
 
-  @keyframes bounce-gentle {
-    0%,
-    100% {
-      transform: translateY(-5%);
-      animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
-    }
-    50% {
-      transform: translateY(0);
-      animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
-    }
-  }
-
-  @keyframes pulse {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.5;
-    }
-  }
-
-  /* Message bubble styles - Discord/Slack inspired */
-  .message-bubble span.timestamp {
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-
-  .message-bubble:hover span.timestamp {
-    opacity: 1;
-  }
-
-  .message-bubble {
-    border-radius: 1rem;
-    padding: 0.5rem 1rem;
-    max-width: 20rem;
-    word-wrap: break-word;
-    background-color: hsl(var(--muted));
-    color: hsl(var(--foreground));
-    font-size: 0.9375rem;
-    line-height: 1.5;
-    position: relative;
-  }
-
-  .message-bubble-own {
-    border-radius: 1rem;
-    padding: 0.5rem 1rem;
-    max-width: 20rem;
-    word-wrap: break-word;
-    background-color: #8b5cf6;
-    color: white;
-    font-size: 0.9375rem;
-    line-height: 1.5;
-  }
-
-  /* Message hover effect */
-  .message-bubble:hover,
-  .message-bubble-own:hover {
-    filter: brightness(0.95);
-  }
-
-  /* Online status indicator */
-  .online-indicator {
-    width: 0.75rem;
-    height: 0.75rem;
-    background-color: #10b981;
-    border-radius: 50%;
-    border: 2px solid hsl(var(--background));
-    position: absolute;
-    bottom: 0;
-    right: 0;
-  }
-
-  .offline-indicator {
-    width: 0.75rem;
-    height: 0.75rem;
-    background-color: #6b7280;
-    border-radius: 50%;
-    border: 2px solid hsl(var(--background));
-    position: absolute;
-    bottom: 0;
-    right: 0;
-  }
-
-  .busy-indicator {
-    width: 0.75rem;
-    height: 0.75rem;
-    background-color: #ef4444;
-    border-radius: 50%;
-    border: 2px solid hsl(var(--background));
-    position: absolute;
-    bottom: 0;
-    right: 0;
-  }
-
-  /* Typing indicator animation */
-  .typing-indicator {
-    display: flex;
-    gap: 0.25rem;
-    padding: 0.5rem 1rem;
-    background-color: hsl(var(--muted));
-    border-radius: 1rem;
-    width: fit-content;
-  }
-
-  .typing-dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background-color: hsl(var(--muted-foreground));
-    animation: bounce-gentle 1s ease-in-out infinite;
-  }
-
-  .typing-dot:nth-child(1) {
-    animation-delay: 0ms;
-  }
-
-  .typing-dot:nth-child(2) {
-    animation-delay: 160ms;
-  }
-
-  .typing-dot:nth-child(3) {
-    animation-delay: 320ms;
-  }
-
-  /* Glassmorphism effect for overlays/modals */
-  .glass {
-    background: hsl(var(--background) / 0.8);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid hsl(var(--border) / 0.3);
-  }
-
-  /* Gradient text for headers/branding */
-  .gradient-text {
-    background: linear-gradient(to right, #8b5cf6, #3b82f6);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-  }
-
-  .dark .gradient-text {
-    background: linear-gradient(to right, #a78bfa, #60a5fa);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-  }
-
-  /* Chat sidebar styles */
-  .chat-sidebar {
-    background-color: hsl(var(--secondary));
-    border-right: 1px solid hsl(var(--border));
-    height: 100vh;
-    overflow-y: auto;
-  }
-
-  /* User avatar */
-  .avatar {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 50%;
-    object-fit: cover;
-    position: relative;
-  }
-
-  .avatar-small {
-    width: 2rem;
-    height: 2rem;
-    border-radius: 50%;
-    object-fit: cover;
-  }
-
-  .avatar-large {
-    width: 4rem;
-    height: 4rem;
-    border-radius: 50%;
-    object-fit: cover;
-  }
-
-  /* Button styles */
-  .btn-primary {
-    background-color: #8b5cf6;
-    color: white;
-    padding: 0.5rem 1rem;
-    border-radius: 0.5rem;
-    border: none;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .btn-primary:hover {
-    background-color: #7c3aed;
-    transform: translateY(-1px);
-  }
-
-  .btn-secondary {
-    background-color: hsl(var(--secondary));
-    color: hsl(var(--foreground));
-    padding: 0.5rem 1rem;
-    border-radius: 0.5rem;
-    border: 1px solid hsl(var(--border));
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .btn-secondary:hover {
-    background-color: hsl(var(--muted));
-  }
-
-  /* Input field styles */
-  .input-field {
-    background-color: hsl(var(--input));
-    color: hsl(var(--foreground));
-    border: 1px solid hsl(var(--border));
-    border-radius: 0.5rem;
-    padding: 0.5rem 1rem;
-    font-size: 0.9375rem;
-    width: 100%;
-    outline: none;
-    transition: border-color 0.2s ease;
-  }
-
-  .input-field:focus {
-    border-color: #8b5cf6;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
-  }
-
-  /* Video call controls */
-  .video-controls {
-    display: flex;
-    gap: 1rem;
-    padding: 1rem;
-    background-color: hsl(var(--background) / 0.9);
-    backdrop-filter: blur(8px);
-    border-radius: 1rem;
-    position: absolute;
-    bottom: 2rem;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-
-  .video-control-btn {
-    width: 3rem;
-    height: 3rem;
-    border-radius: 50%;
-    border: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-    background-color: hsl(var(--secondary));
-    color: hsl(var(--foreground));
-  }
-
-  .video-control-btn:hover {
-    transform: scale(1.1);
-    background-color: hsl(var(--muted));
-  }
-
-  .video-control-btn.active {
-    background-color: #10b981;
-    color: white;
-  }
-
-  .video-control-btn.danger {
-    background-color: #ef4444;
-    color: white;
-  }
-
-  /* Notification badge */
-  .notification-badge {
-    background-color: #ef4444;
-    color: white;
-    border-radius: 9999px;
-    padding: 0.125rem 0.375rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    position: absolute;
-    top: -0.25rem;
-    right: -0.25rem;
-    min-width: 1.25rem;
-    text-align: center;
-  }
-
-  /* Divider */
-  .divider {
-    height: 1px;
-    background-color: hsl(var(--border));
-    margin: 1rem 0;
-  }
-
-  /* Loading spinner */
-  .spinner {
-    width: 1.5rem;
-    height: 1.5rem;
-    border: 2px solid hsl(var(--border));
-    border-top-color: #8b5cf6;
-    border-radius: 50%;
-    animation: spin 0.6s linear infinite;
-  }
-
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
+@keyframes monitor-land {
+  from { opacity: 0; transform: translateY(6px); filter: blur(2px); }
 }

@@ -4,13 +4,13 @@ import React, { useEffect } from "react";
 
 type LoaderProps = {
   size?: number; // default 80
-  color?: string; // default #8d7958
+  color?: string; // default: the ring token (ink by day, periwinkle at night)
   speed?: number; // default 1.5 (seconds per rotation)
 };
 
 export default function Loader({
   size = 80,
-  color = "#8d7958",
+  color = "hsl(var(--ring))",
   speed = 1.5,
 }: LoaderProps) {
   useEffect(() => {

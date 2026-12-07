@@ -1,12 +1,12 @@
-// components/chat/RoomMembersTab.tsx
 "use client";
 
+import { useState } from "react";
 import { Room } from "@/types";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { UserIcon, UserPlus } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
-import { useEffect, useState } from "react";
+
 import { roomApi } from "@/lib/api/roomApi";
 import toast from "react-hot-toast";
 
@@ -14,82 +14,80 @@ interface RoomMembersTabProps {
   room: Room;
 }
 
-const removeUserFromRoom = async (roomId: string, userId: string) => {
-  try {
-    await roomApi.removeMember(roomId, userId);
-    toast.success("Member removed");
-    console.log(`Removed user ${userId} from room ${roomId}`);
-  } catch (error) {
-    console.error("Failed to remove member:", error);
-  }
-};
-
 export default function MembersTab({ room }: RoomMembersTabProps) {
   const { user } = useAuth();
   const isCreator = user?.id === room.creatorId;
-  const isParticipant = room.participants?.some((p) => p.id === user?.id);
-  const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
+  // Removing someone takes a second, named click; rows leave once the server agrees.
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const members = (room.participants ?? []).filter((p) => !removed.includes(p.id));
 
-  useEffect(() => {
-    setImageErrors({});
-  }, [room?.participants]);
-
-  const handleImageError = (participantId: string) => {
-    setImageErrors((prev) => ({ ...prev, [participantId]: true }));
+  const remove = async (id: string, name: string) => {
+    setBusyId(id);
+    try {
+      await roomApi.removeMember(room.id, id);
+      setRemoved((r) => [...r, id]);
+      toast.success(`Removed ${name} from ${room.name}`);
+    } catch (error) {
+      console.error("Failed to remove member:", error);
+      toast.error(`Couldn't remove ${name}. Try again.`);
+    } finally {
+      setBusyId(null);
+      setConfirmId(null);
+    }
   };
 
   return (
-    <div className="space-y-4 text-white">
-      {/* Members List */}
-      <div className="space-y-2">
-        {room.participants?.map((participant) => (
-          <div
+    <ul className="space-y-1">
+      {members.map((participant) => {
+        const confirming = confirmId === participant.id;
+        return (
+          <li
             key={participant.id}
-            className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg p-3 transition-colors",
+              confirming ? "bg-accent" : "hover:bg-muted/50"
+            )}
           >
-            <div className="flex items-center space-x-3">
-              {imageErrors[participant.id] || !participant.avatar ? (
-                <div className="w-10 h-10 bg-gray-500 rounded-full flex items-center justify-center">
-                  <UserIcon className="w-6 h-6 text-white" />
-                </div>
-              ) : (
-                <img
-                  src={participant.avatar}
-                  alt={participant.username}
-                  className="w-10 h-10 rounded-full object-cover"
-                  onError={() => handleImageError(participant.id)}
-                />
-              )}
-              <div>
-                <p className="font-medium">{participant.username}</p>
-                {participant.id === room.creatorId && (
-                  <span className="text-xs text-muted-foreground text-green-500">
-                    Creator
-                  </span>
-                )}
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar name={participant.username} src={participant.avatar} seed={participant.id} size="md" />
+              <div className="min-w-0">
+                <p className="callsign truncate text-[15px] font-extrabold">{participant.username}</p>
+                <span className="text-xs text-muted-foreground">
+                  {participant.id === room.creatorId ? "Host" : participant.isOnline ? "On the line" : "Member"}
+                </span>
               </div>
             </div>
-            {isCreator && participant.id !== user?.id && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => removeUserFromRoom(room.id, participant.id)}
-                className=" bg-red-500 hover:bg-red-600 hover:cursor-pointer"
-              >
-                Remove
-              </Button>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Invite Button */}
-      {/* {isParticipant && (
-        <Button variant="outline" className="w-full">
-          <UserPlus className="w-4 h-4 mr-2" />
-          Invite Members
-        </Button>
-      )} */}
-    </div>
+            {isCreator && participant.id !== user?.id &&
+              (confirming ? (
+                <div role="group" aria-label={`Remove ${participant.username}?`} className="flex items-center gap-2">
+                  <span className="text-sm">Remove from the room?</span>
+                  <Button variant="ghost" size="sm" onClick={() => setConfirmId(null)} disabled={busyId === participant.id}>
+                    Keep
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => remove(participant.id, participant.username)}
+                    disabled={busyId === participant.id}
+                  >
+                    {busyId === participant.id ? "Removing…" : "Remove"}
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setConfirmId(participant.id)}
+                  aria-label={`Remove ${participant.username} from the room`}
+                >
+                  Remove
+                </Button>
+              ))}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

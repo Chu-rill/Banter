@@ -1,5 +1,4 @@
 import { Search } from "lucide-react";
-import { Input } from "@/components/ui/Input";
 
 interface SearchInputProps {
   value: string;
@@ -8,28 +7,31 @@ interface SearchInputProps {
   placeholder?: string;
 }
 
-export default function SearchInput({
-  value,
-  onChange,
-  onSearch,
-  placeholder,
-}: SearchInputProps) {
+export default function SearchInput({ value, onChange, onSearch, placeholder }: SearchInputProps) {
   return (
-    <div className=" w-full flex justify-between gap-2">
-      <div className=" w-full ml-2">
-        <Input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          onKeyDown={(e) => e.key === "Enter" && onSearch()}
-        />
-      </div>
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSearch();
+      }}
+      className="flex gap-2"
+    >
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder || "Search people"}
+        className="h-10 min-w-0 flex-1 rounded-lg border border-transparent bg-secondary px-3 text-[15px] text-foreground placeholder:text-muted-foreground focus:border-input focus:outline-none"
+      />
       <button
-        onClick={onSearch}
-        className="p-2 rounded-md bg-orange-400 hover:bg-orange-500 hover:cursor-pointer"
+        type="submit"
+        aria-label="Search"
+        className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--rail))]"
       >
-        <Search size={20} />
+        <Search className="size-4" />
       </button>
-    </div>
+    </form>
   );
 }

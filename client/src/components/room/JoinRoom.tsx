@@ -63,8 +63,8 @@ export default function JoinRoom({
       }));
 
       setAvailableRooms(roomsWithStatus);
-    } catch (err) {
-      setError("Failed to load available rooms");
+    } catch {
+      setError("Couldn't load rooms. Check your connection and try again.");
     } finally {
       setIsLoading(false);
     }
@@ -98,13 +98,13 @@ export default function JoinRoom({
         setAvailableRooms((prev) =>
           prev.map((r) => (r.id === room.id ? { ...r, isPending: true } : r))
         );
-        toast.success("Join request sent!");
+        toast.success("Request sent. You'll get in once the host approves.");
       } else {
         await joinRoomWs(room.id);
         setAvailableRooms((prev) =>
           prev.map((r) => (r.id === room.id ? { ...r, isMember: true } : r))
         );
-        toast.success("Room Joined!");
+        toast.success("You're in");
         setTimeout(() => {
           onClose();
           loadRooms();
@@ -116,7 +116,7 @@ export default function JoinRoom({
         message?: string;
       };
       console.error("Join room failed:", err);
-      setError(err.response?.data?.message || "Failed to join room");
+      setError(err.response?.data?.message || "Couldn't join this room. Try again.");
     } finally {
       setJoiningRoomId(null);
     }
@@ -125,22 +125,22 @@ export default function JoinRoom({
   if (!isOpen) return null;
 
   return (
-    <div className="p-6 space-y-5 bg-white dark:bg-gray-800 rounded-xl shadow-md">
+    <div className="space-y-5">
       {/* Error */}
       {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm text-red-600 dark:text-red-400">
+        <div className="bg-card border border-destructive/50 rounded-lg p-3 text-sm text-destructive">
           {error}
         </div>
       )}
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-300" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search rooms..."
-          className="pl-10 bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-300"
+          placeholder="Search rooms by name"
+          className="pl-10 bg-background text-foreground placeholder:text-muted-foreground"
         />
       </div>
 
@@ -148,7 +148,7 @@ export default function JoinRoom({
       <div className="flex flex-col gap-4">
         {/* Room Type Filters */}
         <div>
-          <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block mb-2">
+          <span className="text-xs font-medium text-muted-foreground block mb-2">
             Filter by Type
           </span>
           <div className="flex flex-wrap gap-2">
@@ -160,7 +160,7 @@ export default function JoinRoom({
                 className={cn(
                   "rounded-full",
                   filter === f
-                    ? "bg-purple-600 text-white dark:bg-purple-500 dark:text-white"
+                    ? "bg-primary text-primary-foreground"
                     : ""
                 )}
                 onClick={() => setFilter(f)}
@@ -173,7 +173,7 @@ export default function JoinRoom({
 
         {/* Sort Options */}
         <div>
-          <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block mb-2">
+          <span className="text-xs font-medium text-muted-foreground block mb-2">
             Sort by
           </span>
           <div className="flex flex-wrap gap-2">
@@ -185,7 +185,7 @@ export default function JoinRoom({
                 className={cn(
                   "rounded-full",
                   sortBy === s
-                    ? "bg-purple-600 text-white dark:bg-purple-500 dark:text-white"
+                    ? "bg-primary text-primary-foreground"
                     : ""
                 )}
                 onClick={() => setSortBy(s)}
@@ -201,10 +201,10 @@ export default function JoinRoom({
       <div className="max-h-[350px] overflow-y-auto space-y-3">
         {isLoading ? (
           <div className="flex justify-center py-12">
-            <Loader size={60} color="#9b6bff" />
+            <Loader size={60} />
           </div>
         ) : availableRooms.length === 0 ? (
-          <div className="text-center py-12 text-sm text-gray-500 dark:text-gray-400">
+          <div className="text-center py-12 text-sm text-muted-foreground">
             No rooms found. Try searching or changing filters.
           </div>
         ) : (
@@ -223,11 +223,7 @@ export default function JoinRoom({
 
       {/* Actions */}
       <div className="flex justify-end gap-2 pt-4">
-        <Button
-          variant="outline"
-          onClick={onClose}
-          className="text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600"
-        >
+        <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
       </div>

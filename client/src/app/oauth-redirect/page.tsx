@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle, XCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import Loader from "@/components/ui/Loader";
+import { AuthStatus, authSecondaryButton } from "@/components/auth/AuthKit";
 
 function OAuthCallbackPage() {
   const [status, setStatus] = useState<"loading" | "success" | "error">(
@@ -37,7 +37,7 @@ function OAuthCallbackPage() {
         console.error("OAuth authentication failed");
         setStatus("error");
         setErrorMessage(
-          "Authentication failed. Please try again or contact support if the issue persists."
+          "Google sign-in didn't go through. Try again, or sign in with your email."
         );
         return;
       }
@@ -45,13 +45,13 @@ function OAuthCallbackPage() {
       // Check if token exists
       if (!token) {
         setStatus("error");
-        setErrorMessage("No authentication token received");
+        setErrorMessage("Google didn't send back your sign-in. Try again.");
         return;
       }
 
       if (!refreshToken) {
         setStatus("error");
-        setErrorMessage("No authentication refreshToken received");
+        setErrorMessage("Google didn't send back your sign-in. Try again.");
         return;
       }
 
@@ -77,7 +77,7 @@ function OAuthCallbackPage() {
         console.error("OAuth processing failed:", err);
         setStatus("error");
         setErrorMessage(
-          error.message || "Authentication failed. Please try again."
+          error.message || "Google sign-in didn't go through. Try again."
         );
       }
     };
@@ -85,73 +85,51 @@ function OAuthCallbackPage() {
     processOAuth();
   }, [searchParams, handleOAuthCallback, router]);
 
+  if (status === "loading") {
+    return (
+      <AuthStatus busy title="Signing you in">
+        <p>Finishing up with Google…</p>
+      </AuthStatus>
+    );
+  }
+
+  if (status === "success") {
+    return (
+      <AuthStatus icon={CheckCircle} tone="good" title="Welcome to Banter">
+        {userInfo && <p className="font-semibold text-foreground">{userInfo.username || userInfo.email}</p>}
+        <p>Taking you to the chat…</p>
+      </AuthStatus>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 max-w-md w-full text-center">
-        {status === "loading" && (
-          <>
-            <div className="flex justify-center mb-4">
-              <Loader size={100} color="#9b6bff" />
-            </div>
-            <h2 className="text-xl font-semibold mb-2">
-              Completing sign in...
-            </h2>
-            <p className="text-gray-600 dark:text-gray-400">
-              Please wait while we authenticate your account
-            </p>
-          </>
-        )}
-
-        {status === "success" && (
-          <>
-            <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Welcome to Banter!</h2>
-            {userInfo && (
-              <div className="mb-4 text-gray-600 dark:text-gray-400">
-                <p className="font-medium text-gray-900 dark:text-white">
-                  {userInfo.username || userInfo.email}
-                </p>
-              </div>
-            )}
-            <p className="text-gray-600 dark:text-gray-400">
-              Redirecting you to chat...
-            </p>
-          </>
-        )}
-
-        {status === "error" && (
-          <>
-            <XCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold mb-2">
-              Authentication Failed
-            </h2>
-            <p className="text-gray-600 dark:text-gray-400 mb-4">
-              {errorMessage}
-            </p>
-            <div className="space-y-2">
-              <button
-                onClick={() => router.push("/login")}
-                className="w-full px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
-              >
-                Back to Login
-              </button>
-              <button
-                onClick={() => (window.location.href = "/api/v1/oauth/google")}
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-              >
-                Try Again with Google
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+    <AuthStatus
+      icon={XCircle}
+      tone="bad"
+      title="Sign-in didn't finish"
+      footer={
+        <>
+          <button type="button" onClick={() => router.push("/login")} className={authSecondaryButton}>
+            Back to sign in
+          </button>
+          <button
+            type="button"
+            onClick={() => (window.location.href = "/api/v1/oauth/google")}
+            className={authSecondaryButton}
+          >
+            Try Google again
+          </button>
+        </>
+      }
+    >
+      <p>{errorMessage}</p>
+    </AuthStatus>
   );
 }
 
 export default function Page() {
   return (
-    <Suspense fallback={<Loader size={70} color="#9b6bff" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-background" />}>
       <OAuthCallbackPage />
     </Suspense>
   );

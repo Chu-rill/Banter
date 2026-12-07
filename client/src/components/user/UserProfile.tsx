@@ -4,35 +4,21 @@ import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import {
-  X,
-  User,
-  Camera,
-  Edit3,
-  Save,
-  AlertCircle,
-  Check,
-  LogOut,
-  Palette,
-  Shield,
-  Globe,
-  Bell,
-  Volume2,
-} from "lucide-react";
-import { useTheme } from "next-themes";
+import { Camera, Edit3, Save, AlertCircle, Check, LogOut, Palette } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { uploadApi } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/Loader";
+import { Avatar } from "@/components/ui/Avatar";
+import { Modal } from "@/components/ui/Modal";
 
 interface UserProfileProps {
   onClose: () => void;
   onOpenThemeCustomizer?: () => void;
 }
 
-type ProfileTab = "profile" | "settings" | "notifications";
 
 const profileSchema = z.object({
   username: z
@@ -54,14 +40,11 @@ export default function UserProfile({
   onOpenThemeCustomizer,
 }: UserProfileProps) {
   const { user, updateUser, logout, refreshUser } = useAuth();
-  const { theme, setTheme } = useTheme();
-  const [activeTab, setActiveTab] = useState<ProfileTab>("profile");
   const [isEditing, setIsEditing] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [imageError, setImageError] = useState(false);
   const [avatarKey, setAvatarKey] = useState(Date.now());
 
   const {
@@ -69,6 +52,7 @@ export default function UserProfile({
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
+    watch,
   } = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -84,7 +68,6 @@ export default function UserProfile({
       email: user?.email || "",
       bio: user?.bio || "",
     });
-    setImageError(false);
     setAvatarKey(Date.now());
   }, [user, reset]);
 
@@ -104,7 +87,7 @@ export default function UserProfile({
         response?: { data?: { message?: string } };
         message?: string;
       };
-      setError(e.response?.data?.message || "Failed to update profile");
+      setError(e.response?.data?.message || "Couldn't save your profile. Try again.");
     }
   };
 
@@ -115,9 +98,9 @@ export default function UserProfile({
     if (!file) return;
 
     if (!file.type.startsWith("image/"))
-      return setError("Please select an image file");
+      return setError("That file isn't an image. Choose a photo instead.");
     if (file.size > 5 * 1024 * 1024)
-      return setError("Image must be less than 5MB");
+      return setError("That photo is over 5 MB. Choose a smaller one.");
 
     try {
       setIsUploading(true);
@@ -130,7 +113,7 @@ export default function UserProfile({
         response?: { data?: { message?: string } };
         message?: string;
       };
-      setError(e.response?.data?.message || "Failed to upload avatar");
+      setError(e.response?.data?.message || "Couldn't upload your photo. Try again.");
     } finally {
       setIsUploading(false);
     }
@@ -147,265 +130,140 @@ export default function UserProfile({
     setSuccess("");
   };
 
-  const tabs = [
-    { id: "profile", label: "Profile", icon: User },
-    // { id: "settings", label: "Settings", icon: Palette },
-    // { id: "notifications", label: "Notifications", icon: Bell },
-  ];
+  const bioLength = watch("bio")?.length ?? 0;
+  const fieldLocked = !isEditing && "cursor-not-allowed bg-muted";
 
   return (
-    <>
-      <div
-        className="fixed inset-0 bg-black/30 dark:bg-black/80 z-40"
-        onClick={onClose}
-      />
-
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white dark:bg-[#1e1e1e] border-2 border-black dark:border-[#2d2d2d] rounded-xl flex flex-col max-h-[90vh] shadow-2xl">
-          {/* Header */}
-          <div className="p-4 border-b border-black dark:border-[#2d2d2d] flex items-center justify-between bg-white dark:bg-[#1e1e1e] rounded-t-xl">
-            <h2 className="text-lg font-semibold text-black dark:text-white">
-              User Profile
-            </h2>
-            <Button variant="ghost" size="icon" onClick={onClose}>
-              <X className="w-5 h-5" />
-            </Button>
+    <Modal
+      open
+      onClose={onClose}
+      title="Your profile"
+      description="How you show up on the lines"
+      size="sm"
+      footer={
+        <Button variant="destructive" size="sm" className="w-full gap-2" onClick={logout}>
+          <LogOut className="size-4" aria-hidden="true" />
+          Sign out
+        </Button>
+      }
+    >
+      <div className="space-y-6">
+        {error && (
+          <div role="alert" className="flex items-center gap-2 rounded-lg border border-destructive/50 p-3">
+            <AlertCircle className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+            <p className="text-sm text-destructive">{error}</p>
           </div>
-
-          {/* Tabs */}
-          <div className="flex border-b border-black dark:border-[#2d2d2d] bg-white dark:bg-[#1e1e1e]">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as ProfileTab)}
-                className={cn(
-                  "flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors flex items-center justify-center space-x-2",
-                  activeTab === tab.id
-                    ? "border-primary text-primary"
-                    : "border-transparent text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white"
-                )}
-              >
-                <tab.icon className="w-4 h-4" />
-                <span className="hidden sm:inline">{tab.label}</span>
-              </button>
-            ))}
+        )}
+        {success && (
+          <div role="status" className="flex items-center gap-2 rounded-lg border border-border bg-muted p-3">
+            <Check className="size-4 shrink-0 text-online" aria-hidden="true" />
+            <p className="text-sm">{success}</p>
           </div>
+        )}
 
-          {/* Content */}
-          <div className="flex-1 overflow-y-auto scrollbar-thin bg-white dark:bg-[#1e1e1e]">
-            {/* Profile Tab */}
-            {activeTab === "profile" && (
-              <div className="p-4 space-y-6">
-                {error && (
-                  <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 flex items-center space-x-2">
-                    <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
-                    <p className="text-sm text-destructive">{error}</p>
-                  </div>
-                )}
-
-                {success && (
-                  <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-green-600 dark:text-green-500 flex-shrink-0" />
-                    <p className="text-sm text-green-700 dark:text-green-400">
-                      {success}
-                    </p>
-                  </div>
-                )}
-
-                {/* Avatar */}
-                <div className="text-center">
-                  <div className="relative inline-block">
-                    {imageError || !user?.avatar ? (
-                      <div className="w-24 h-24 rounded-full flex items-center justify-center bg-gray-200 dark:bg-muted">
-                        <User className="w-8 h-8 text-gray-500 dark:text-muted-foreground" />
-                      </div>
-                    ) : (
-                      <img
-                        key={avatarKey}
-                        src={`${user?.avatar}${
-                          user?.avatar.includes("?") ? "&" : "?"
-                        }t=${avatarKey}`}
-                        alt={user?.username}
-                        className="w-24 h-24 rounded-full object-cover border-4 border-gray-300 dark:border-border"
-                        onError={() => setImageError(true)}
-                      />
-                    )}
-
-                    {isUploading && (
-                      <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center">
-                        <Loader size={24} color="#ffffff" />
-                      </div>
-                    )}
-
-                    <button
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isUploading}
-                      className="absolute -bottom-1 -right-1 w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center hover:bg-primary/90 transition-colors shadow-lg"
-                    >
-                      <Camera className="w-4 h-4" />
-                    </button>
-
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleAvatarUpload}
-                      className="hidden"
-                    />
-                  </div>
-
-                  <div className="mt-3">
-                    <h3 className="text-lg font-semibold text-black dark:text-white">
-                      {user?.username}
-                    </h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      {user?.email}
-                    </p>
-                    <div className="flex items-center justify-center space-x-1 mt-1">
-                      <div
-                        className={cn(
-                          "w-2 h-2 rounded-full",
-                          user?.isOnline ? "bg-green-500" : "bg-gray-400"
-                        )}
-                      />
-                      <span className="text-xs text-gray-600 dark:text-gray-400">
-                        {user?.isOnline ? "Online" : "Offline"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Form */}
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-medium text-black dark:text-white">
-                      Account Information
-                    </h4>
-                    {!isEditing ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setIsEditing(true)}
-                        className="flex items-center space-x-1"
-                      >
-                        <Edit3 className="w-3 h-3" />
-                        <span>Edit</span>
-                      </Button>
-                    ) : (
-                      <div className="flex items-center space-x-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={handleCancel}
-                          disabled={isSubmitting}
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          variant="default"
-                          size="sm"
-                          onClick={handleSubmit(onSubmit)}
-                          disabled={isSubmitting}
-                        >
-                          <Save className="w-3 h-3 mr-1" />
-                          <span>Save</span>
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-
-                  <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                    <Input
-                      {...register("username")}
-                      label="Username"
-                      disabled={!isEditing}
-                      error={errors.username?.message}
-                      className={cn(
-                        !isEditing &&
-                          "bg-gray-100 dark:bg-muted cursor-not-allowed"
-                      )}
-                    />
-                    <Input
-                      {...register("email")}
-                      label="Email Address"
-                      type="email"
-                      disabled={!isEditing}
-                      error={errors.email?.message}
-                      className={cn(
-                        !isEditing &&
-                          "bg-gray-100 dark:bg-muted cursor-not-allowed"
-                      )}
-                    />
-                    <div>
-                      <label className="block text-sm font-medium text-black dark:text-white mb-2">
-                        Bio
-                      </label>
-                      <textarea
-                        {...register("bio")}
-                        disabled={!isEditing}
-                        rows={3}
-                        maxLength={200}
-                        placeholder="Tell us about yourself..."
-                        className={cn(
-                          "w-full px-3 py-2 border-2 border-gray-300 dark:border-[#2d2d2d] rounded-lg bg-white dark:bg-[#2a2a2a] text-black dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors resize-none",
-                          !isEditing &&
-                            "bg-gray-100 dark:bg-[#252525] cursor-not-allowed"
-                        )}
-                      />
-                      {errors.bio && (
-                        <p className="mt-1 text-sm text-destructive">
-                          {errors.bio.message}
-                        </p>
-                      )}
-                      {isEditing && (
-                        <p className="mt-1 text-xs text-gray-600 dark:text-gray-400 text-right">
-                          {200 -
-                            ((register("bio") as unknown as { value: string })
-                              ?.value?.length || 0)}{" "}
-                          characters remaining
-                        </p>
-                      )}
-                    </div>
-                  </form>
-                </div>
+        <div className="flex items-center gap-4">
+          <div className="relative shrink-0">
+            <Avatar
+              key={avatarKey}
+              name={user?.username}
+              src={user?.avatar ? `${user.avatar}${user.avatar.includes("?") ? "&" : "?"}t=${avatarKey}` : undefined}
+              seed={user?.id}
+              size="xl"
+            />
+            {isUploading && (
+              <div className="absolute inset-0 grid place-items-center rounded-full bg-[#0B0D26]/55">
+                <Loader size={24} color="hsl(var(--primary-foreground))" />
               </div>
             )}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploading}
+              aria-label="Change photo"
+              className="absolute -bottom-1 -right-1 grid size-8 place-items-center rounded-full border-2 border-card bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Camera className="size-4" aria-hidden="true" />
+            </button>
+            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+          </div>
+          <div className="min-w-0">
+            <p className="callsign truncate text-2xl font-black leading-tight">{user?.username}</p>
+            <p className="truncate text-sm text-muted-foreground">{user?.email}</p>
+          </div>
+        </div>
 
-            {/* Settings Tab */}
-            {activeTab === "settings" && (
-              <div className="p-4 space-y-4 text-black dark:text-white">
-                <p>
-                  Theme settings, privacy settings, and other preferences go
-                  here.
-                </p>
-                <Button onClick={onOpenThemeCustomizer} className="w-full">
-                  Customize Theme
+        <section aria-labelledby="account-heading" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 id="account-heading" className="callsign text-[13px] font-extrabold text-muted-foreground">
+              Account
+            </h3>
+            {!isEditing ? (
+              <Button variant="outline" size="sm" onClick={() => setIsEditing(true)} className="gap-1.5">
+                <Edit3 className="size-3.5" aria-hidden="true" />
+                Edit
+              </Button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="sm" onClick={handleCancel} disabled={isSubmitting}>
+                  Cancel
+                </Button>
+                <Button size="sm" onClick={handleSubmit(onSubmit)} disabled={isSubmitting} className="gap-1.5">
+                  <Save className="size-3.5" aria-hidden="true" />
+                  Save
                 </Button>
               </div>
             )}
-
-            {/* Notifications Tab */}
-            {activeTab === "notifications" && (
-              <div className="p-4 space-y-4 text-black dark:text-white">
-                <p>Manage notification preferences here.</p>
-              </div>
-            )}
           </div>
 
-          {/* Footer */}
-          <div className="p-4 border-t border-black dark:border-[#2d2d2d] bg-white dark:bg-[#1e1e1e] rounded-b-xl">
-            <Button
-              variant="destructive"
-              size="sm"
-              className="w-full flex items-center justify-center space-x-2"
-              onClick={logout}
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Logout</span>
-            </Button>
-          </div>
-        </div>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <Input
+              {...register("username")}
+              label="Username"
+              disabled={!isEditing}
+              error={errors.username?.message}
+              className={cn(fieldLocked)}
+            />
+            <Input
+              {...register("email")}
+              label="Email address"
+              type="email"
+              disabled={!isEditing}
+              error={errors.email?.message}
+              className={cn(fieldLocked)}
+            />
+            <div>
+              <label htmlFor="profile-bio" className="mb-2 block text-sm font-medium">
+                Bio
+              </label>
+              <textarea
+                id="profile-bio"
+                {...register("bio")}
+                disabled={!isEditing}
+                rows={3}
+                maxLength={200}
+                placeholder="A line about you"
+                className={cn(
+                  "w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground transition-colors focus:border-ring focus:outline-none",
+                  fieldLocked
+                )}
+              />
+              {errors.bio && <p className="mt-1 text-sm text-destructive">{errors.bio.message}</p>}
+              {isEditing && (
+                <p className="mt-1 text-right text-xs tabular-nums text-muted-foreground">
+                  {200 - bioLength} characters left
+                </p>
+              )}
+            </div>
+          </form>
+        </section>
+
+        {onOpenThemeCustomizer && (
+          <Button variant="outline" className="w-full gap-2" onClick={onOpenThemeCustomizer}>
+            <Palette className="size-4" aria-hidden="true" />
+            Appearance &amp; accessibility
+          </Button>
+        )}
       </div>
-    </>
+    </Modal>
   );
 }

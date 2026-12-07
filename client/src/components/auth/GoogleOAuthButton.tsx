@@ -21,7 +21,7 @@ export function GoogleOAuthButton({ mode, disabled }: GoogleOAuthButtonProps) {
     <Button
       type="button"
       variant="outline"
-      className="w-full"
+      className="h-12 w-full rounded-lg border-input bg-card text-[15px] font-semibold"
       onClick={handleGoogleAuth}
       disabled={disabled || isLoading}
     >
@@ -48,7 +48,7 @@ export function GoogleOAuthButton({ mode, disabled }: GoogleOAuthButtonProps) {
           fill="#EA4335"
         />
       </svg>
-      {isLoading ? "Redirecting..." : `Continue with Google`}
+      {isLoading ? "Redirecting…" : "Continue with Google"}
     </Button>
   );
 }

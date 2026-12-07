@@ -69,7 +69,6 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
       // Ensure audio tracks are enabled
       stream.getAudioTracks().forEach(track => {
         track.enabled = mediaState.audio;
-        console.log("Audio track enabled:", track.enabled, track.label);
       });
 
       setLocalStream(stream);
@@ -88,20 +87,11 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
 
       // Add local stream tracks
       stream.getTracks().forEach((track) => {
-        console.log(`Adding ${track.kind} track to peer connection:`, {
-          enabled: track.enabled,
-          readyState: track.readyState,
-          label: track.label
-        });
         peerConnection.addTrack(track, stream);
       });
 
       // Handle incoming tracks
       peerConnection.ontrack = (event) => {
-        console.log(`Received ${event.track.kind} track from ${userId}:`, {
-          enabled: event.track.enabled,
-          readyState: event.track.readyState
-        });
         const [remoteStream] = event.streams;
 
         // Handle track ending
@@ -150,7 +140,7 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
   // Join call
   const joinCall = useCallback(async () => {
     try {
-      const stream = await initializeMedia();
+      await initializeMedia();
       const socket = socketService.getCallSocket();
 
       if (!socket) {
@@ -166,7 +156,6 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
         return;
       }
 
-      console.log("✅ Joining call with roomId:", roomId, "mediaState:", mediaState);
       socket.emit("join-call", { roomId, mediaState });
       setIsConnected(true);
     } catch (error) {
@@ -235,7 +224,6 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
       return;
     }
 
-    console.log("🔧 Setting up socket listeners for roomId:", roomId);
 
     // Handle errors from server
     socket.on("error", (error) => {
@@ -244,7 +232,6 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
 
     // Handle successful join
     socket.on("call-joined", async ({ participants: otherParticipants }) => {
-      console.log("✅ Call joined successfully! Existing participants:", otherParticipants);
       setParticipants(otherParticipants);
 
       // DON'T create offers for existing participants
@@ -253,23 +240,19 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
 
     // Handle new participant - ONLY the existing users should create offers
     socket.on("participant-joined", async ({ userId, username, mediaState: peerMediaState }) => {
-      console.log("New participant joined:", userId);
 
       // Check if participant already exists before adding
       setParticipants((prev) => {
         const exists = prev.some((p) => p.userId === userId);
         if (exists) {
-          console.log("⚠️ Participant already exists, skipping:", userId);
           return prev;
         }
-        console.log("✅ Adding new participant:", userId);
         return [...prev, { userId, username, mediaState: peerMediaState }];
       });
 
       // Create offer to the new participant
       const stream = localStreamRef.current;
       if (stream) {
-        console.log("Creating offer to new participant:", userId);
         await createPeerConnection(userId, stream);
       }
     });
@@ -294,11 +277,9 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
     // Handle WebRTC signaling
     socket.on("signal", async ({ fromUserId, type, payload }) => {
       try {
-        console.log(`Received ${type} from ${fromUserId}`);
         let peerConnection = peerConnectionsRef.current.get(fromUserId)?.connection;
 
         if (type === "offer") {
-          console.log("Processing offer from", fromUserId);
 
           // Create new peer connection for incoming offer
           if (!peerConnection) {
@@ -307,20 +288,11 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
             const stream = localStreamRef.current;
             if (stream) {
               stream.getTracks().forEach((track) => {
-                console.log(`Adding ${track.kind} track to answer peer connection:`, {
-                  enabled: track.enabled,
-                  readyState: track.readyState,
-                  label: track.label
-                });
                 peerConnection!.addTrack(track, stream);
               });
             }
 
             peerConnection.ontrack = (event) => {
-              console.log(`Received ${event.track.kind} track from ${fromUserId}:`, {
-                enabled: event.track.enabled,
-                readyState: event.track.readyState
-              });
               const [remoteStream] = event.streams;
 
               // Handle track ending
@@ -357,7 +329,6 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
           const answer = await peerConnection.createAnswer();
           await peerConnection.setLocalDescription(answer);
 
-          console.log("Sending answer to", fromUserId);
           socket.emit("signal", {
             roomId,
             targetUserId: fromUserId,
@@ -365,7 +336,6 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
             payload: answer,
           });
         } else if (type === "answer") {
-          console.log("Processing answer from", fromUserId);
           if (!peerConnection) {
             console.error("No peer connection found for answer from", fromUserId);
             return;
@@ -379,7 +349,6 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
           }
 
           await peerConnection.setRemoteDescription(new RTCSessionDescription(payload));
-          console.log("Answer processed successfully");
         } else if (type === "ice-candidate") {
           if (!peerConnection) {
             console.warn("Received ICE candidate but no peer connection exists for", fromUserId);
@@ -401,7 +370,6 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
     });
 
     return () => {
-      console.log("🧹 Cleaning up socket listeners for roomId:", roomId);
       socket.off("error");
       socket.off("call-joined");
       socket.off("participant-joined");
@@ -449,7 +417,6 @@ export function useCall(roomId: string, isVideoCall: boolean = true) {
       });
 
       setLocalStream(localStreamRef.current);
-      console.log("Audio device changed to:", deviceId);
     } catch (error) {
       console.error("Failed to change audio device:", error);
     }

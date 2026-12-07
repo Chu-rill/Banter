@@ -1,12 +1,5 @@
-import {
-  JoinRequest,
-  JoinRequestResponse,
-  Room,
-  RoomResponse,
-  RoomsResponse,
-} from "@/types";
+import { JoinRequestResponse, Room, RoomResponse } from "@/types";
 import api from "../api";
-import { useState } from "react";
 import { roomSocketApi } from "@/lib/socket/roomSocketApi";
 
 export const roomApi = {
@@ -67,7 +60,6 @@ export const roomApi = {
 
   loadJoinRequests: async (roomId: string): Promise<JoinRequestResponse> => {
     const { data } = await api.get(`/rooms/admin/${roomId}/join-requests`);
-    // console.log("Join requests response:", data);
     return data;
   },
 

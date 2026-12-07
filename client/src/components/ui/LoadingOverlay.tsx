@@ -11,8 +11,8 @@ const overlayVariants = cva(
     variants: {
       variant: {
         default: 'bg-background/80 backdrop-blur-sm',
-        dark: 'bg-black/50 backdrop-blur-sm',
-        light: 'bg-white/80 backdrop-blur-sm',
+        dark: 'bg-[#0B0D26]/55',
+        light: 'bg-background/85',
         transparent: 'bg-transparent',
       },
     },

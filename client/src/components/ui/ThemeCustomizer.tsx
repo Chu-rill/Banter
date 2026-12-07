@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
 import {
-  Palette,
   Sun,
   Moon,
   Monitor,
@@ -14,6 +13,8 @@ import {
   RotateCcw,
   Contrast,
 } from "lucide-react";
+import * as Switch from "@radix-ui/react-switch";
+import { Modal } from "@/components/ui/Modal";
 import { Button } from "./Button";
 import { cn } from "@/lib/utils";
 
@@ -21,40 +22,6 @@ interface ThemeCustomizerProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-// Predefined color schemes
-const colorSchemes = [
-  {
-    name: "Default Purple",
-    primary: "hsl(262.1, 83.3%, 57.8%)",
-    accent: "hsl(262.1, 83.3%, 57.8%)",
-    preview: "bg-gradient-to-r from-purple-600 to-blue-600",
-  },
-  {
-    name: "Ocean Blue",
-    primary: "hsl(200, 98%, 39%)",
-    accent: "hsl(200, 98%, 39%)",
-    preview: "bg-gradient-to-r from-blue-600 to-cyan-600",
-  },
-  {
-    name: "Forest Green",
-    primary: "hsl(142, 71%, 45%)",
-    accent: "hsl(142, 71%, 45%)",
-    preview: "bg-gradient-to-r from-green-600 to-emerald-600",
-  },
-  {
-    name: "Sunset Orange",
-    primary: "hsl(24.6, 95%, 53.1%)",
-    accent: "hsl(24.6, 95%, 53.1%)",
-    preview: "bg-gradient-to-r from-orange-600 to-red-600",
-  },
-  {
-    name: "Rose Pink",
-    primary: "hsl(346.8, 77.2%, 49.8%)",
-    accent: "hsl(346.8, 77.2%, 49.8%)",
-    preview: "bg-gradient-to-r from-pink-600 to-rose-600",
-  },
-];
 
 export default function ThemeCustomizer({
   isOpen,
@@ -64,7 +31,6 @@ export default function ThemeCustomizer({
   const [fontSize, setFontSize] = useState("base");
   const [reducedMotion, setReducedMotion] = useState(false);
   const [highContrast, setHighContrast] = useState(false);
-  const [selectedColorScheme, setSelectedColorScheme] = useState(0);
 
   // Load preferences from localStorage
   useEffect(() => {
@@ -74,20 +40,22 @@ export default function ThemeCustomizer({
         localStorage.getItem("banter-reduced-motion") === "true";
       const savedHighContrast =
         localStorage.getItem("banter-high-contrast") === "true";
-      const savedColorScheme = parseInt(
-        localStorage.getItem("banter-color-scheme") || "0"
-      );
 
       setFontSize(savedFontSize);
       setReducedMotion(savedReducedMotion);
       setHighContrast(savedHighContrast);
-      setSelectedColorScheme(savedColorScheme);
 
       // Apply settings
       applyFontSize(savedFontSize);
       applyReducedMotion(savedReducedMotion);
       applyHighContrast(savedHighContrast);
-      applyColorScheme(savedColorScheme);
+      // Colour schemes were retired with the Phone-in Show world: clear
+      // anything an earlier version left on <html> or in storage.
+      const root = document.documentElement;
+      delete root.dataset.scheme;
+      root.style.removeProperty("--primary");
+      root.style.removeProperty("--accent");
+      localStorage.removeItem("banter-color-scheme");
     }
   }, []);
 
@@ -128,17 +96,6 @@ export default function ThemeCustomizer({
     }
   };
 
-  const applyColorScheme = (index: number) => {
-    if (typeof document !== "undefined") {
-      const scheme = colorSchemes[index];
-      if (scheme) {
-        document.documentElement.style.setProperty("--primary", scheme.primary);
-        document.documentElement.style.setProperty("--accent", scheme.accent);
-        localStorage.setItem("banter-color-scheme", index.toString());
-      }
-    }
-  };
-
   const handleFontSizeChange = (size: string) => {
     setFontSize(size);
     applyFontSize(size);
@@ -154,56 +111,28 @@ export default function ThemeCustomizer({
     applyHighContrast(enabled);
   };
 
-  const handleColorSchemeChange = (index: number) => {
-    setSelectedColorScheme(index);
-    applyColorScheme(index);
-  };
-
   const resetToDefaults = () => {
     handleFontSizeChange("base");
     handleReducedMotionChange(false);
     handleHighContrastChange(false);
-    handleColorSchemeChange(0);
     setTheme("system");
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      role="dialog"
-      aria-labelledby="theme-title"
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      title="Appearance & accessibility"
+      description="Theme, contrast and motion"
+      size="sm"
+      footer={
+        <Button onClick={resetToDefaults} variant="ghost" className="gap-2">
+          <RotateCcw className="size-4" aria-hidden="true" />
+          Reset to defaults
+        </Button>
+      }
     >
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Modal */}
-      <div className="relative w-full max-w-md mx-4 bg-card border border-border rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-border sticky top-0 bg-card">
-          <h2
-            id="theme-title"
-            className="text-xl font-semibold text-foreground flex items-center"
-          >
-            <Palette className="w-5 h-5 mr-2" />
-            Theme & Accessibility
-          </h2>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onClose}
-            aria-label="Close customizer"
-          >
-            <span className="sr-only">Close</span>×
-          </Button>
-        </div>
-
-        <div className="p-6 space-y-8">
+        <div className="space-y-8">
           {/* Theme Mode */}
           <div className="space-y-4">
             <h3 className="text-sm font-medium text-foreground flex items-center">
@@ -220,9 +149,9 @@ export default function ThemeCustomizer({
                   key={value}
                   onClick={() => setTheme(value)}
                   className={cn(
-                    "p-3 border rounded-lg text-center transition-all hover:border-primary",
+                    "p-3 border rounded-lg text-center transition-all hover:border-ring",
                     theme === value
-                      ? "border-primary bg-primary/5"
+                      ? "border-ring bg-accent"
                       : "border-border"
                   )}
                   aria-pressed={theme === value}
@@ -231,38 +160,6 @@ export default function ThemeCustomizer({
                   <span className="text-xs font-medium">{label}</span>
                   {theme === value && (
                     <Check className="w-3 h-3 mx-auto mt-1" />
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Color Schemes */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium text-foreground">
-              Color Scheme
-            </h3>
-            <div className="grid grid-cols-1 gap-3">
-              {colorSchemes.map((scheme, index) => (
-                <button
-                  key={index}
-                  onClick={() => handleColorSchemeChange(index)}
-                  className={cn(
-                    "flex items-center p-3 border rounded-lg transition-all hover:border-primary",
-                    selectedColorScheme === index
-                      ? "border-primary bg-primary/5"
-                      : "border-border"
-                  )}
-                  aria-pressed={selectedColorScheme === index}
-                >
-                  <div
-                    className={cn("w-8 h-8 rounded-full mr-3", scheme.preview)}
-                  />
-                  <span className="text-sm font-medium flex-1 text-left">
-                    {scheme.name}
-                  </span>
-                  {selectedColorScheme === index && (
-                    <Check className="w-4 h-4" />
                   )}
                 </button>
               ))}
@@ -286,9 +183,9 @@ export default function ThemeCustomizer({
                   key={value}
                   onClick={() => handleFontSizeChange(value)}
                   className={cn(
-                    "p-2 border rounded text-center transition-all hover:border-primary",
+                    "p-2 border rounded text-center transition-all hover:border-ring",
                     fontSize === value
-                      ? "border-primary bg-primary/5"
+                      ? "border-ring bg-accent"
                       : "border-border"
                   )}
                   aria-pressed={fontSize === value}
@@ -313,88 +210,59 @@ export default function ThemeCustomizer({
             </h3>
 
             <div className="space-y-3">
-              <label className="flex items-center justify-between cursor-pointer">
-                <div className="flex items-center">
-                  <Contrast className="w-4 h-4 mr-2 text-muted-foreground" />
+              <div className="flex items-center justify-between gap-4">
+                <label htmlFor="high-contrast-switch" className="flex items-center cursor-pointer">
+                  <Contrast className="w-4 h-4 mr-2 text-muted-foreground" aria-hidden="true" />
                   <div>
-                    <div className="text-sm font-medium">High Contrast</div>
-                    <div className="text-xs text-muted-foreground">
+                    <div className="text-sm font-medium">High contrast</div>
+                    <div id="high-contrast-desc" className="text-xs text-muted-foreground">
                       Improves text readability
                     </div>
                   </div>
-                </div>
-                <input
-                  type="checkbox"
+                </label>
+                <Switch.Root
+                  id="high-contrast-switch"
                   checked={highContrast}
-                  onChange={(e) => handleHighContrastChange(e.target.checked)}
-                  className="sr-only"
+                  onCheckedChange={handleHighContrastChange}
                   aria-describedby="high-contrast-desc"
-                />
-                <div className="relative">
-                  <div
-                    className={cn(
-                      "w-10 h-6 rounded-full shadow-inner transition-colors",
-                      highContrast ? "bg-primary" : "bg-muted"
-                    )}
-                  />
-                  <div
-                    className={cn(
-                      "absolute w-4 h-4 bg-white rounded-full shadow top-1 transition-transform",
-                      highContrast ? "left-5" : "left-1"
-                    )}
-                  />
-                </div>
-              </label>
+                  className="group inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                >
+                  {/* Track drawn inside the button so the 44px touch-target
+                      rule in accessibility.css enlarges the hit area only. */}
+                  <span className="flex h-6 w-10 items-center rounded-full bg-input transition-colors group-data-[state=checked]:bg-primary">
+                    <Switch.Thumb className="pointer-events-none block h-4 w-4 translate-x-1 rounded-full bg-muted-foreground shadow-sm transition-transform data-[state=checked]:translate-x-5 data-[state=checked]:bg-primary-foreground" />
+                  </span>
+                </Switch.Root>
+              </div>
 
-              <label className="flex items-center justify-between cursor-pointer">
-                <div className="flex items-center">
-                  <Zap className="w-4 h-4 mr-2 text-muted-foreground" />
+              <div className="flex items-center justify-between gap-4">
+                <label htmlFor="reduced-motion-switch" className="flex items-center cursor-pointer">
+                  <Zap className="w-4 h-4 mr-2 text-muted-foreground" aria-hidden="true" />
                   <div>
-                    <div className="text-sm font-medium">Reduce Motion</div>
-                    <div className="text-xs text-muted-foreground">
+                    <div className="text-sm font-medium">Reduce motion</div>
+                    <div id="reduced-motion-desc" className="text-xs text-muted-foreground">
                       Minimizes animations
                     </div>
                   </div>
-                </div>
-                <input
-                  type="checkbox"
+                </label>
+                <Switch.Root
+                  id="reduced-motion-switch"
                   checked={reducedMotion}
-                  onChange={(e) => handleReducedMotionChange(e.target.checked)}
-                  className="sr-only"
+                  onCheckedChange={handleReducedMotionChange}
                   aria-describedby="reduced-motion-desc"
-                />
-                <div className="relative">
-                  <div
-                    className={cn(
-                      "w-10 h-6 rounded-full shadow-inner transition-colors",
-                      reducedMotion ? "bg-primary" : "bg-muted"
-                    )}
-                  />
-                  <div
-                    className={cn(
-                      "absolute w-4 h-4 bg-white rounded-full shadow top-1 transition-transform",
-                      reducedMotion ? "left-5" : "left-1"
-                    )}
-                  />
-                </div>
-              </label>
+                  className="group inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                >
+                  {/* Track drawn inside the button so the 44px touch-target
+                      rule in accessibility.css enlarges the hit area only. */}
+                  <span className="flex h-6 w-10 items-center rounded-full bg-input transition-colors group-data-[state=checked]:bg-primary">
+                    <Switch.Thumb className="pointer-events-none block h-4 w-4 translate-x-1 rounded-full bg-muted-foreground shadow-sm transition-transform data-[state=checked]:translate-x-5 data-[state=checked]:bg-primary-foreground" />
+                  </span>
+                </Switch.Root>
+              </div>
             </div>
           </div>
 
-          {/* Reset Button */}
-          <div className="pt-4 border-t border-border">
-            <Button
-              onClick={resetToDefaults}
-              variant="outline"
-              className="w-full flex items-center justify-center"
-              aria-label="Reset all customizations to default"
-            >
-              <RotateCcw className="w-4 h-4 mr-2" />
-              Reset to Defaults
-            </Button>
-          </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

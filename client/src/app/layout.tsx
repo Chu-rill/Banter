@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Archivo } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { LoadingProvider } from "@/contexts/LoadingContext";
@@ -13,21 +13,38 @@ import GlobalCallNotification from "@/components/call/GlobalCallNotification";
 import GlobalCallHandler from "@/components/call/GlobalCallHandler";
 import { Analytics } from "@vercel/analytics/next";
 
-const inter = Inter({
+// Archivo carries both voices: normal width for reading, condensed width
+// (the `callsign` utility) for names and live labels.
+const archivo = Archivo({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-archivo",
+  axes: ["wdth"],
+  display: "swap",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Draw under the notch and home bar; the chat pads itself with safe-area insets.
+  viewportFit: "cover",
+  // Android: the on-screen keyboard shrinks the page, so the composer stays above it.
+  interactiveWidget: "resizes-content",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#1B1F6E" },
+    { media: "(prefers-color-scheme: dark)", color: "#13165A" },
+  ],
+};
+
 export const metadata: Metadata = {
-  title: "Banter - Modern Chat & Video Calling",
+  title: "Banter: rooms, DMs and calls for your crew",
   description:
-    "Connect with friends through high-quality video calls and real-time messaging. Built with modern web technologies for the best user experience.",
+    "Banter is where your group talks in real time: rooms for the crew, DMs for the side chat, and voice or video when typing isn't enough.",
   keywords: "chat, video call, messaging, communication, real-time",
   authors: [{ name: "Churchill Daniel" }],
   openGraph: {
-    title: "Banter - Modern Chat & Video Calling",
+    title: "Banter: rooms, DMs and calls for your crew",
     description:
-      "Connect with friends through high-quality video calls and real-time messaging.",
+      "Rooms for the crew, DMs for the side chat, and voice or video when typing isn't enough.",
     url: "https://banter.app",
     siteName: "Banter",
     images: [
@@ -43,9 +60,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Banter - Modern Chat & Video Calling",
+    title: "Banter: rooms, DMs and calls for your crew",
     description:
-      "Connect with friends through high-quality video calls and real-time messaging.",
+      "Rooms for the crew, DMs for the side chat, and voice or video when typing isn't enough.",
     images: ["/og-image.png"],
   },
   robots: {
@@ -61,7 +78,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} font-sans antialiased`}>
+      <body className={`${archivo.variable} font-sans antialiased`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -80,7 +97,16 @@ export default function RootLayout({
                 </AuthProvider>
               </RoomsProvider>
             </FriendProvider>
-            <Toaster position="top-right" reverseOrder={false} />
+            <Toaster
+              position="top-right"
+              reverseOrder={false}
+              // Notifications wear the studio card, not the library default.
+              toastOptions={{
+                className: "!rounded-xl !border !border-border !bg-card !text-card-foreground !text-sm !shadow-[0_12px_32px_-12px_rgb(20_22_58/0.35)]",
+                success: { iconTheme: { primary: "hsl(var(--online))", secondary: "hsl(var(--card))" } },
+                error: { iconTheme: { primary: "hsl(var(--destructive))", secondary: "hsl(var(--card))" } },
+              }}
+            />
             <Analytics />
           </LoadingProvider>
         </ThemeProvider>
