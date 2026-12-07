@@ -44,13 +44,23 @@ const RUNNING_ORDER = [
 
 /* ---------- the studio monitor: a live slice of a real room ---------- */
 
-const person = (id: string, username: string): User => ({ id, username, email: "", isOnline: true });
+const person = (id: string, username: string): User => ({
+  id,
+  username,
+  email: "",
+  isOnline: true,
+});
 const ada = person("ada", "Ada");
 const kemi = person("kemi", "Kemi");
 const femi = person("femi", "Femi");
 const you = person("you", "You");
 
-function line(id: string, user: User, content: string, minsAgo: number): MessageWithUser {
+function line(
+  id: string,
+  user: User,
+  content: string,
+  minsAgo: number,
+): MessageWithUser {
   return {
     id,
     roomId: "demo",
@@ -70,10 +80,10 @@ function StudioMonitor() {
   const [landed, setLanded] = useState(false);
   const [script] = useState(() => [
     line("1", ada, "Pitch is booked for 10. Who's in?", 14),
-    line("2", femi, "In. Bringing two balls this time", 12),
+    line("2", femi, "In, Bringing two balls this time", 12),
     line("3", you, "Count me in", 9),
   ]);
-  const [reply] = useState(() => line("4", kemi, "I'll bring the bibs", 0));
+  const [reply] = useState(() => line("4", kemi, "I'll bring the snacks", 0));
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -81,7 +91,10 @@ function StudioMonitor() {
       return;
     }
     // On air for a beat, then the line lands and holds; repeat.
-    const t = window.setTimeout(() => setLanded((v) => !v), landed ? 4200 : 2600);
+    const t = window.setTimeout(
+      () => setLanded((v) => !v),
+      landed ? 4200 : 2600,
+    );
     return () => window.clearTimeout(t);
   }, [landed]);
 
@@ -93,18 +106,35 @@ function StudioMonitor() {
       className="overflow-hidden rounded-2xl border border-border bg-background shadow-[0_24px_64px_-32px_rgb(11_13_38/0.45)]"
     >
       <div className="flex items-center gap-3 border-b border-border bg-card px-5 py-3.5">
-        <Avatar name="Saturday 5-a-side" seed="demo-room" shape="room" size="md" />
+        <Avatar
+          name="Saturday 5-a-side"
+          seed="demo-room"
+          shape="room"
+          size="md"
+        />
         <div className="min-w-0">
-          <p className="callsign truncate text-[22px] font-black leading-tight">Saturday 5-a-side</p>
-          <p className="text-[13px] text-muted-foreground">6 members · 3 on the line</p>
+          <p className="callsign truncate text-[22px] font-black leading-tight">
+            Saturday 5-a-side
+          </p>
+          <p className="text-[13px] text-muted-foreground">
+            6 members · 3 on the line
+          </p>
         </div>
       </div>
-      <LinesBoard people={[ada, kemi, femi, you]} typingIds={landed ? [] : ["kemi"]} meId="you" variant="room" />
+      <LinesBoard
+        people={[ada, kemi, femi, you]}
+        typingIds={landed ? [] : ["kemi"]}
+        meId="you"
+        variant="room"
+      />
       <div className="space-y-0 px-5 pb-5 pt-2">
         {messages.map((m, i) => (
           <div
             key={m.id}
-            className={cn(i === 3 && "motion-safe:animate-[monitor-land_420ms_cubic-bezier(0.16,1,0.3,1)]")}
+            className={cn(
+              i === 3 &&
+                "motion-safe:animate-[monitor-land_420ms_cubic-bezier(0.16,1,0.3,1)]",
+            )}
           >
             <ChatMessageItem
               message={m}
@@ -117,7 +147,9 @@ function StudioMonitor() {
       </div>
       <div className="border-t border-border bg-background px-5 pb-5 pt-3">
         <div className="flex h-11 items-center justify-between rounded-2xl border border-input bg-card gap-3 pl-4 pr-1.5 text-[15px] text-muted-foreground">
-          <span className="min-w-0 truncate">Say something to Saturday 5-a-side…</span>
+          <span className="min-w-0 truncate">
+            Say something to Saturday 5-a-side…
+          </span>
           <span className="callsign grid h-8 place-items-center rounded-xl bg-primary px-3.5 text-[13px] font-extrabold text-primary-foreground">
             Send
           </span>
@@ -138,16 +170,25 @@ export default function Home() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="rail-scope sticky top-0 z-40 bg-rail">
-        <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-5 sm:px-8">
+        <nav
+          aria-label="Main"
+          className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-5 sm:px-8"
+        >
           <Wordmark onRail className="text-[26px]" />
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setTheme(isDark ? "light" : "dark")}
-              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={
+                isDark ? "Switch to light mode" : "Switch to dark mode"
+              }
               className="grid size-10 place-items-center rounded-lg text-rail-muted transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {isDark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
+              {isDark ? (
+                <Sun className="size-[18px]" />
+              ) : (
+                <Moon className="size-[18px]" />
+              )}
             </button>
             <Link
               href="/login"
@@ -174,8 +215,9 @@ export default function Home() {
               The lines are open.
             </h1>
             <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-muted-foreground sm:text-xl">
-              Banter is where your group talks in real time: rooms for the crew, DMs for the side chat, and voice
-              or video when typing isn&apos;t enough.
+              Banter is where your group talks in real time: rooms for the crew,
+              DMs for the side chat, and voice or video when typing isn&apos;t
+              enough.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link href="/register" className={signalButton}>
@@ -188,11 +230,18 @@ export default function Home() {
             <p className="mt-5 text-sm text-muted-foreground">Free to use.</p>
           </div>
           {/* Client-only: its clock times come from the visitor's own clock. */}
-          {mounted ? <StudioMonitor /> : <div className="aspect-[4/3.4] rounded-2xl border border-border bg-card" />}
+          {mounted ? (
+            <StudioMonitor />
+          ) : (
+            <div className="aspect-[4/3.4] rounded-2xl border border-border bg-card" />
+          )}
         </section>
 
         {/* Running order */}
-        <section aria-labelledby="running-order" className="border-t border-border bg-card">
+        <section
+          aria-labelledby="running-order"
+          className="border-t border-border bg-card"
+        >
           <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
             <h2
               id="running-order"
@@ -209,7 +258,9 @@ export default function Home() {
                   <dt className="callsign text-[26px] font-black leading-none text-primary dark:text-foreground">
                     {row.slot}
                   </dt>
-                  <dd className="max-w-[60ch] text-[17px] leading-relaxed text-muted-foreground">{row.line}</dd>
+                  <dd className="max-w-[60ch] text-[17px] leading-relaxed text-muted-foreground">
+                    {row.line}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -226,7 +277,10 @@ export default function Home() {
               Get your crew on the line.
             </h2>
             <div className="flex flex-col items-start gap-3">
-              <Link href="/register" className={cn(signalButton, "focus-visible:ring-offset-rail")}>
+              <Link
+                href="/register"
+                className={cn(signalButton, "focus-visible:ring-offset-rail")}
+              >
                 Create your account
               </Link>
               <p className="text-sm text-rail-muted">Free to use.</p>
@@ -238,7 +292,10 @@ export default function Home() {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <Wordmark className="text-[24px]" />
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <nav
+            aria-label="Footer"
+            className="flex flex-wrap gap-x-6 gap-y-2 text-sm"
+          >
             {[
               ["Privacy", "/privacy"],
               ["Terms", "/terms"],

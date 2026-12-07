@@ -218,6 +218,25 @@
   }
 }
 
+/* The level meter loader (components/ui/Loader.tsx). Bars grow from the
+   centre line; negative delays start each mid-bounce so it never opens flat.
+   The resting transforms are the reduced-motion shape. */
+.level-meter-bar {
+  height: 78%;
+  border-radius: 9999px;
+  background: var(--meter-color);
+  transform-origin: center;
+  animation: meter-bounce var(--meter-speed) cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+.level-meter-bar:nth-child(1) { transform: scaleY(0.45); animation-delay: calc(var(--meter-speed) * -0.5); }
+.level-meter-bar:nth-child(2) { transform: scaleY(0.9);  animation-delay: calc(var(--meter-speed) * -0.15); }
+.level-meter-bar:nth-child(3) { transform: scaleY(0.65); animation-delay: calc(var(--meter-speed) * -0.8); }
+.level-meter-bar:nth-child(4) { transform: scaleY(0.35); animation-delay: calc(var(--meter-speed) * -0.35); }
+@keyframes meter-bounce {
+  from { transform: scaleY(0.22); }
+  to { transform: scaleY(1); }
+}
+
 @layer components {
   /* Custom scrollbar for chat areas */
   .scrollbar-thin {

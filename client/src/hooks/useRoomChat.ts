@@ -105,7 +105,14 @@ export function useChat(roomId: string) {
       });
       setIsLoading(false);
       setLoadError(false);
-      markRead(data.messages[data.messages.length - 1]?.id);
+      // The server sends history newest-first, so the last item is the
+      // oldest. Mark up to the newest, whatever order it arrives in.
+      const newest = data.messages.reduce<MessageWithUser | undefined>(
+        (best, m) =>
+          !best || new Date(m.createdAt).getTime() > new Date(best.createdAt).getTime() ? m : best,
+        undefined
+      );
+      markRead(newest?.id);
     };
 
     // The server reports fetch failures on its generic "error" event.

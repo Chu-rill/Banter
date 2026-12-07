@@ -389,7 +389,7 @@ export default function VideoCall({
         {!isConnected && (
           <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-background/85 backdrop-blur-sm rounded-lg p-8">
             <div className="flex flex-col items-center space-y-4">
-              <Loader size={100} />
+              <Loader size={72} label="" />
               <p role="status" className="text-foreground">Connecting…</p>
             </div>
           </div>
@@ -599,7 +599,7 @@ export default function VideoCall({
       {!isConnected && (
         <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-background/85 backdrop-blur-sm rounded-lg p-8">
           <div className="flex flex-col items-center space-y-4">
-            <Loader size={100} />
+            <Loader size={72} label="" />
             <p role="status" className="text-foreground">Connecting…</p>
           </div>
         </div>

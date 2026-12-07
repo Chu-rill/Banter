@@ -290,6 +290,8 @@ The body pads 20px to match the title bar; `flush` drops it for edge-to-edge lis
 
 - **Notifications:** react-hot-toast wears the card: card surface and text, hairline border, the menu shadow, 12px corners. Success uses the online green; errors use destructive red.
 
+- **Loading:** one loader everywhere, the level meter (`components/ui/Loader.tsx`): four rounded bars in the ring colour bouncing from the centre line like a live mic input, 0.9s per bounce, staggered so it never opens flat. Under reduced motion it rests as a still meter. When a visible line says what is loading, the meter is silent to screen readers and the line carries the status.
+
 ### Moments
 - **First room:** with no rooms yet, the rail lists up to five public rooms, busiest first, each with a one-tap Join; "Start your own" and "Add a friend" follow as quiet buttons, because the yellow New room already sits above.
 - **Back on air:** after a reconnect, the off-air bar gives way for 3.5s to a card-toned bar with a green dot: "Back on air. Anything you sent while you were away is going out now."

@@ -1,9 +1,9 @@
-import { Loader2 } from "lucide-react";
+import Loader from "@/components/ui/Loader";
 
 export default function LoadingSpinner() {
   return (
-    <div className="flex justify-center items-center h-32">
-      <Loader2 className="w-6 h-6 animate-spin" />
+    <div className="flex h-32 items-center justify-center">
+      <Loader size={28} />
     </div>
   );
 }
