@@ -27,7 +27,7 @@ export default function RoomJoinButton({
 
   if (hasJoined) {
     return (
-      <div className="flex items-center justify-center py-2 text-sm text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 rounded-lg">
+      <div className="flex items-center justify-center py-2 text-sm font-semibold text-foreground bg-muted rounded-lg">
         <CheckCircle className="w-4 h-4 mr-2" />
         Already Joined
       </div>
@@ -36,7 +36,7 @@ export default function RoomJoinButton({
 
   if (room.isPending) {
     return (
-      <div className="flex items-center justify-center py-2 text-sm text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+      <div className="flex items-center justify-center py-2 text-sm text-muted-foreground bg-muted rounded-lg">
         <Clock className="w-4 h-4 mr-2" />
         Request Pending
       </div>
@@ -56,25 +56,25 @@ export default function RoomJoinButton({
     <Button
       onClick={() => onJoin(room)}
       disabled={isJoining}
-      className="w-full bg-green-400 hover:bg-green-500 text-white hover:cursor-pointer"
+      className="w-full"
       variant={room.type === "PRIVATE" ? "outline" : "default"}
     >
       {isJoining ? (
         <>
           <span className="mr-2">
-            <Loader size={16} color="#ffffff" />
+            <Loader size={16} color="hsl(var(--primary-foreground))" />
           </span>
-          {room.type === "PRIVATE" ? "Requesting..." : "Joining..."}
+          {room.type === "PRIVATE" ? "Requesting…" : "Joining…"}
         </>
       ) : room.type === "PRIVATE" ? (
         <>
           <UserPlus className="w-4 h-4 mr-2" />
-          Request to Join
+          Request to join
         </>
       ) : (
         <>
           <UserPlus className="w-4 h-4 mr-2" />
-          Join Room
+          Join room
         </>
       )}
     </Button>

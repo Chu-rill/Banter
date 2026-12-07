@@ -1,10 +1,9 @@
-import { Friend, FriendEntry, User, UserResponse } from "@/types";
+import { Friend, FriendEntry, User } from "@/types";
 import api from "../api";
 
 export const friendApi = {
   getFriends: async (): Promise<FriendEntry[]> => {
     const response = await api.get("/friends/me");
-    response.data;
     return response.data.data;
   },
 
@@ -41,7 +40,6 @@ export const friendApi = {
 
   getRandomUsers: async (limit: number = 10): Promise<User[]> => {
     const { data } = await api.get(`/users?limit=${limit}`);
-    console.log("getRandomUsers response:", data);
     // The response structure is { data: { users: [...], pagination: {...} } }
     if (data.data && data.data.users && Array.isArray(data.data.users)) {
       return data.data.users;

@@ -10,16 +10,13 @@ class SocketService {
   private callSocket: Socket | null = null;
 
   connectRoomMessages(token: string) {
-    // console.log("Connecting to room messages socket...");
     this.roomMessageSocket = io(`${SOCKET_URL}/room-messages`, {
       auth: { token },
       autoConnect: true,
     });
-    // console.log("Connected to room messages socket:", this.roomMessageSocket);
 
     // Handle reconnect
     this.roomMessageSocket.on("connect", async () => {
-      console.log("Room messages socket connected");
 
       // Ask backend for all rooms this user is in
       this.roomMessageSocket?.emit("get-user-rooms", {}, (rooms: string[]) => {
@@ -45,9 +42,6 @@ class SocketService {
       autoConnect: true,
     });
 
-    this.callSocket.on("connect", () => {
-      console.log("Call socket connected!");
-    });
   }
 
   getRoomMessageSocket() {

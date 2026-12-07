@@ -1,5 +1,6 @@
-import { Button } from "@/components/ui/Button";
 import { FriendsTab } from "./FriendsPanel";
+import { cn } from "@/lib/utils";
+import { onTabListKeyDown } from "@/lib/tabs";
 
 interface Tab {
   id: FriendsTab;
@@ -14,32 +15,47 @@ interface FriendsTabsProps {
   tabs: Tab[];
 }
 
-export default function FriendsTabs({
-  activeTab,
-  setActiveTab,
-  tabs,
-}: FriendsTabsProps) {
+export default function FriendsTabs({ activeTab, setActiveTab, tabs }: FriendsTabsProps) {
   return (
-    <div className="grid grid-cols-4 border-b">
-      {tabs.map(({ id, label, icon: Icon, count }) => (
-        <Button
+    <div
+      role="tablist"
+      aria-label="Friends"
+      className="flex gap-1 px-5 pb-2"
+      onKeyDown={(e) =>
+        onTabListKeyDown(e, tabs.map((t) => t.id), activeTab, setActiveTab, (t) => `friends-tab-${t}`)
+      }
+    >
+      {tabs.map(({ id, label, count }) => (
+        <button
           key={id}
-          variant="ghost"
+          id={`friends-tab-${id}`}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === id}
+          aria-controls="friends-panel"
+          tabIndex={activeTab === id ? 0 : -1}
           onClick={() => setActiveTab(id)}
-          className={`flex items-center justify-center gap-2 rounded-none border-b-2 transition ${
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             activeTab === id
-              ? "border-purple-500 text-purple-500"
-              : "border-transparent text-gray-400 hover:text-gray-200"
-          }`}
+              ? "bg-secondary text-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          )}
         >
-          <Icon size={16} />
           {label}
           {count > 0 && (
-            <span className="ml-1 text-xs bg-gray-700 px-2 py-0.5 rounded-full">
+            <span
+              className={cn(
+                "min-w-5 rounded-full px-1.5 text-center text-[11px] font-extrabold leading-[18px] tabular-nums",
+                id === "pending"
+                  ? "bg-on-air text-on-air-foreground"
+                  : "bg-card text-foreground"
+              )}
+            >
               {count}
             </span>
           )}
-        </Button>
+        </button>
       ))}
     </div>
   );

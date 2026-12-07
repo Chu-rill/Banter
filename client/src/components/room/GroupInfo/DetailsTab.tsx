@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef } from "react";
+import { Avatar } from "@/components/ui/Avatar";
 import { Room } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import toast from "react-hot-toast";
 import {
-  Users,
   Lock,
   Globe,
   Pencil,
@@ -38,24 +38,26 @@ export default function DetailsTab({
   const [isEditing, setIsEditing] = useState(false);
   const [editedRoom, setEditedRoom] = useState(room);
   const [loading, setLoading] = useState(false);
+  // Deleting is permanent for everyone, so it takes a second, named click.
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const isCreator = user?.id === room.creatorId;
   const isParticipant = room.participants?.some((p) => p.id === user?.id);
   const { leaveRoomWs } = useChat("");
-  const [imageError, setImageError] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    setImageError(false);
-  }, [room?.profilePicture]);
 
   const handleJoin = async () => {
     try {
       setLoading(true);
-      const joined = await roomApi.joinRoom(room.id);
-      //   onJoined?.(joined.data);
+      await roomApi.joinRoom(room.id);
+      loadRooms();
+      toast.success(
+        room.type === "PRIVATE" ? "Request sent. You'll get in once the host approves." : `You're in ${room.name}`
+      );
     } catch (err) {
       console.error("Failed to join room", err);
+      toast.error(room.type === "PRIVATE" ? "Couldn't send your request. Try again." : "Couldn't join this room. Try again.");
     } finally {
       setLoading(false);
     }
@@ -66,11 +68,12 @@ export default function DetailsTab({
       setLoading(true);
       await leaveRoomWs(room.id);
       loadRooms();
-      toast.success("Left Room!");
+      toast.success(`You left ${room.name}`);
       onLeaveRoom?.();
       onClose();
     } catch (err) {
       console.error("Failed to leave room", err);
+      toast.error("Couldn't leave the room. Try again.");
     } finally {
       setLoading(false);
     }
@@ -79,20 +82,20 @@ export default function DetailsTab({
   const handleSave = async () => {
     try {
       setLoading(true);
-      const updated = await roomApi.updateRoom(room.id, {
+      await roomApi.updateRoom(room.id, {
         name: editedRoom.name,
         description: editedRoom.description,
         maxParticipants: editedRoom.maxParticipants,
         profilePicture: editedRoom.profilePicture,
       });
-      toast.success("Room Updated!");
+      toast.success("Room details saved");
       setIsEditing(false);
       loadRooms();
       onClose();
 
-      // onUpdated?.(updated.data);
     } catch (err) {
       console.error("Failed to update room", err);
+      toast.error("Couldn't save your changes. Try again.");
     } finally {
       setLoading(false);
     }
@@ -101,13 +104,14 @@ export default function DetailsTab({
   const handleDelete = async () => {
     try {
       setLoading(true);
-      const deleted = await roomApi.deleteRoom(room.id);
+      await roomApi.deleteRoom(room.id);
       loadRooms();
       onLeaveRoom?.();
-      toast.success("Room Deleted!");
+      toast.success(`${room.name} was deleted`);
       onClose();
     } catch (error) {
       console.error("Failed to delete room", error);
+      toast.error("Couldn't delete the room. Try again.");
     } finally {
       setLoading(false);
     }
@@ -121,20 +125,20 @@ export default function DetailsTab({
 
     // Validate file type
     if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file");
+      toast.error("That file isn't an image. Choose a photo instead.");
       return;
     }
 
     // Validate file size (5MB limit)
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image must be less than 5MB");
+      toast.error("That photo is over 5 MB. Choose a smaller one.");
       return;
     }
 
     try {
       setIsUploadingImage(true);
       const response = await roomApi.updateRoomProfilePicture(room.id, file);
-      toast.success("Profile picture updated successfully!");
+      toast.success("Room photo updated");
       loadRooms();
       // Update local state
       setEditedRoom({
@@ -144,7 +148,7 @@ export default function DetailsTab({
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } } };
       toast.error(
-        error.response?.data?.message || "Failed to upload profile picture"
+        error.response?.data?.message || "Couldn't upload the photo. Try again."
       );
     } finally {
       setIsUploadingImage(false);
@@ -152,22 +156,11 @@ export default function DetailsTab({
   };
 
   return (
-    <div className="space-y-6 text-white">
+    <div className="space-y-6">
       {/* Room Info */}
       <div className="flex items-center space-x-4">
         <div className="relative">
-          {imageError || !room.profilePicture ? (
-            <div className="w-20 h-20 rounded-xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center shadow-md">
-              <Users className="w-10 h-10 text-white" />
-            </div>
-          ) : (
-            <img
-              src={room.profilePicture}
-              alt={room.name}
-              className="w-20 h-20 rounded-xl object-cover shadow-md"
-              onError={() => setImageError(true)}
-            />
-          )}
+          <Avatar name={room.name} src={room.profilePicture} seed={room.id} shape="room" size="xl" />
 
           {isCreator && (
             <>
@@ -177,7 +170,7 @@ export default function DetailsTab({
                 className="absolute -bottom-1 -right-1 w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center hover:bg-primary/90 transition-colors shadow-lg"
               >
                 {isUploadingImage ? (
-                  <Loader size={16} color="#ffffff" />
+                  <Loader size={16} color="hsl(var(--primary-foreground))" />
                 ) : (
                   <Camera className="w-4 h-4" />
                 )}
@@ -209,11 +202,11 @@ export default function DetailsTab({
           <p className="text-sm text-muted-foreground flex items-center gap-1">
             {room.type === "PRIVATE" ? (
               <>
-                <Lock className="w-4 h-4" /> Private Room
+                <Lock className="w-4 h-4" /> Private room
               </>
             ) : (
               <>
-                <Globe className="w-4 h-4" /> Public Room
+                <Globe className="w-4 h-4" /> Public room
               </>
             )}
           </p>
@@ -222,11 +215,12 @@ export default function DetailsTab({
 
       {/* Description */}
       <div>
-        <label className="text-sm font-medium text-muted-foreground">
+        <label htmlFor="room-info-description" className="block text-sm font-medium text-muted-foreground">
           Description
         </label>
         {isEditing ? (
           <textarea
+            id="room-info-description"
             value={editedRoom.description ?? ""}
             onChange={(e) =>
               setEditedRoom({
@@ -234,22 +228,23 @@ export default function DetailsTab({
                 description: e.target.value,
               })
             }
-            className="w-full mt-1 p-3 border border-border rounded-lg resize-none"
+            className="mt-2 w-full resize-none rounded-lg border border-input bg-background p-3 text-base focus:outline-none focus:ring-2 focus:ring-ring"
             rows={3}
-            placeholder="Add a description..."
+            placeholder="What's this room about?"
           />
         ) : (
-          <p className="text-sm mt-1">{room.description || "No description"}</p>
+          <p className="mt-1 max-w-[65ch] text-[15px] leading-relaxed">{room.description || "No description yet."}</p>
         )}
       </div>
 
       {/* Settings */}
       {isEditing && (
         <div>
-          <label className="text-sm font-medium text-muted-foreground">
-            Max Participants
+          <label htmlFor="room-info-max" className="block text-sm font-medium text-muted-foreground">
+            Member limit
           </label>
           <select
+            id="room-info-max"
             value={editedRoom.maxParticipants}
             onChange={(e) =>
               setEditedRoom({
@@ -257,7 +252,7 @@ export default function DetailsTab({
                 maxParticipants: parseInt(e.target.value),
               })
             }
-            className="w-full mt-1 p-3 border border-border rounded-lg bg-background text-foreground"
+            className="mt-2 h-11 w-full max-w-[12rem] rounded-lg border border-input bg-background px-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           >
             {Array.from({ length: 99 }, (_, i) => i + 2).map((num) => (
               <option key={num} value={num}>
@@ -274,39 +269,50 @@ export default function DetailsTab({
           {!isParticipant && !isCreator && (
             <Button onClick={handleJoin} disabled={loading}>
               <UserPlus className="w-4 h-4 mr-1" />
-              {room.type === "PRIVATE" ? "Request to Join" : "Join Room"}
+              {room.type === "PRIVATE" ? "Request to join" : "Join room"}
             </Button>
           )}
 
           {isParticipant && !isCreator && (
             <Button
               variant="outline"
-              className=" bg-red-500 hover:cursor-pointer hover:bg-red-600"
               onClick={handleLeave}
               disabled={loading}
             >
               <LogOut className="w-4 h-4 mr-1" />
-              Leave Room
+              Leave room
             </Button>
           )}
         </div>
 
         <div className="flex items-center gap-2">
-          {isCreator && !isEditing && (
+          {isCreator && !isEditing && confirmDelete && (
+            <div role="alert" className="flex flex-wrap items-center justify-end gap-2">
+              <p className="text-sm">
+                Delete <span className="font-semibold">{room.name}</span> and all its messages for everyone? This can&apos;t be undone.
+              </p>
+              <Button variant="ghost" onClick={() => setConfirmDelete(false)} disabled={loading}>
+                Keep room
+              </Button>
+              <Button variant="destructive" onClick={handleDelete} disabled={loading}>
+                <Trash className="w-4 h-4 mr-1" /> Delete room
+              </Button>
+            </div>
+          )}
+
+          {isCreator && !isEditing && !confirmDelete && (
             <div className="flex items-center gap-2">
               <Button
-                className=" bg-orange-500 hover:bg-orange-600 hover:cursor-pointer"
                 variant="outline"
                 onClick={() => setIsEditing(true)}
               >
                 <Pencil className="w-4 h-4 mr-1" /> Edit
               </Button>
               <Button
-                className=" bg-red-500 hover:bg-red-600 hover:cursor-pointer"
-                variant="outline"
-                onClick={handleDelete}
+                variant="destructive"
+                onClick={() => setConfirmDelete(true)}
               >
-                <Trash className="w-4 h-4 mr-1" /> Delete
+                <Trash className="w-4 h-4 mr-1" /> Delete room
               </Button>
             </div>
           )}
@@ -314,8 +320,7 @@ export default function DetailsTab({
           {isCreator && isEditing && (
             <>
               <Button
-                className=" bg-red-500 hover:bg-red-600 hover:cursor-pointer"
-                variant="outline"
+                variant="ghost"
                 onClick={() => {
                   setIsEditing(false);
                   setEditedRoom(room);
@@ -324,11 +329,10 @@ export default function DetailsTab({
                 Cancel
               </Button>
               <Button
-                className=" bg-blue-500 hover:bg-blue-600 hover:cursor-pointer"
                 onClick={handleSave}
                 disabled={loading}
               >
-                <Check className="w-4 h-4 mr-1" /> Save
+                <Check className="w-4 h-4 mr-1" /> Save changes
               </Button>
             </>
           )}

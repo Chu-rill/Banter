@@ -1,0 +1,663 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T02:23:21+00:00",
+  "title": "Design System: Banter",
+  "extensions": {
+    "colorMeta": {
+      "broadcast-blue": {
+        "role": "primary",
+        "displayName": "Broadcast Blue",
+        "canonical": "hsl(237.1 60.6% 26.9%)",
+        "tonalRamp": [
+          "#1A1B33",
+          "#21245F",
+          "#23288F",
+          "#2D34B8",
+          "#5359D5",
+          "#8489E1",
+          "#BBBDE7",
+          "#EEEEF6"
+        ]
+      },
+      "studio-ground": {
+        "role": "neutral",
+        "displayName": "Studio Ground",
+        "canonical": "hsl(225 30.8% 94.9%)",
+        "tonalRamp": [
+          "#20232D",
+          "#30384F",
+          "#3E4C75",
+          "#4F6196",
+          "#7383B5",
+          "#9BA7CA",
+          "#C6CBDC",
+          "#F0F1F4"
+        ]
+      },
+      "studio-white": {
+        "role": "neutral",
+        "displayName": "Studio White",
+        "canonical": "hsl(0 0% 100%)",
+        "tonalRamp": [
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#949494",
+          "#B2B2B2",
+          "#D1D1D1",
+          "#F2F2F2"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "hsl(236.8 48.7% 15.3%)",
+        "tonalRamp": [
+          "#1C1D30",
+          "#272A59",
+          "#2E3285",
+          "#3B41AB",
+          "#6065C8",
+          "#8D91D8",
+          "#BFC1E3",
+          "#EFEFF6"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "hsl(233.7 17.4% 42.7%)",
+        "tonalRamp": [
+          "#23232A",
+          "#373949",
+          "#4A4D69",
+          "#5F6387",
+          "#8185A7",
+          "#A5A8C0",
+          "#CBCCD7",
+          "#F1F1F3"
+        ]
+      },
+      "ink-line": {
+        "role": "neutral",
+        "displayName": "Ink Line",
+        "canonical": "hsl(229.4 29.8% 88.8%)",
+        "tonalRamp": [
+          "#20222D",
+          "#31364F",
+          "#3F4874",
+          "#515D95",
+          "#747FB4",
+          "#9CA4C9",
+          "#C6CADC",
+          "#F0F1F4"
+        ]
+      },
+      "wash-blue": {
+        "role": "neutral",
+        "displayName": "Wash Blue",
+        "canonical": "hsl(232.9 51.5% 93.5%)",
+        "tonalRamp": [
+          "#1B1E31",
+          "#252C5A",
+          "#2B3687",
+          "#3846AE",
+          "#5D6ACB",
+          "#8B94DA",
+          "#BEC3E4",
+          "#EFEFF6"
+        ]
+      },
+      "wash-grey": {
+        "role": "neutral",
+        "displayName": "Wash Grey",
+        "canonical": "hsl(228 36.6% 92%)",
+        "tonalRamp": [
+          "#1F222E",
+          "#2D3552",
+          "#39467A",
+          "#495A9D",
+          "#6D7CBB",
+          "#97A2CE",
+          "#C4C9DF",
+          "#F0F1F5"
+        ]
+      },
+      "on-air-red": {
+        "role": "secondary",
+        "displayName": "On-Air Red",
+        "canonical": "hsl(4.2 73.6% 46.1%)",
+        "tonalRamp": [
+          "#361917",
+          "#651F1A",
+          "#9B2118",
+          "#C72A1E",
+          "#E35045",
+          "#EB827A",
+          "#ECBAB6",
+          "#F7EEED"
+        ]
+      },
+      "signal-yellow": {
+        "role": "secondary",
+        "displayName": "Signal Yellow",
+        "canonical": "hsl(45.1 96% 48.4%)",
+        "tonalRamp": [
+          "#3A3012",
+          "#71580F",
+          "#AF8404",
+          "#E1AA05",
+          "#FBC82D",
+          "#FCD769",
+          "#F4E3AE",
+          "#F9F6EC"
+        ]
+      },
+      "line-green": {
+        "role": "tertiary",
+        "displayName": "Line Green",
+        "canonical": "hsl(146.7 67% 36.9%)",
+        "tonalRamp": [
+          "#183425",
+          "#1E623C",
+          "#1D9553",
+          "#26C06A",
+          "#4CDC8C",
+          "#7FE6AD",
+          "#B8EACE",
+          "#EEF7F2"
+        ]
+      },
+      "rail-muted": {
+        "role": "neutral",
+        "displayName": "Rail Muted",
+        "canonical": "hsl(235.4 38.6% 80.2%)",
+        "tonalRamp": [
+          "#1E1F2E",
+          "#2C2F53",
+          "#373C7C",
+          "#464D9F",
+          "#6B71BD",
+          "#9599D0",
+          "#C3C5DF",
+          "#F0F0F5"
+        ]
+      },
+      "rail-raised": {
+        "role": "neutral",
+        "displayName": "Rail Raised",
+        "canonical": "hsl(237.1 52% 32%)",
+        "tonalRamp": [
+          "#1B1C31",
+          "#25285A",
+          "#2B2F88",
+          "#373DAE",
+          "#5C62CC",
+          "#8B8FDA",
+          "#BEC0E4",
+          "#EFEFF6"
+        ]
+      },
+      "rail-line": {
+        "role": "neutral",
+        "displayName": "Rail Line",
+        "canonical": "hsl(237.1 42% 38%)",
+        "tonalRamp": [
+          "#1D1E2F",
+          "#2A2C55",
+          "#34377F",
+          "#4347A3",
+          "#676BC1",
+          "#9295D3",
+          "#C2C3E1",
+          "#EFF0F5"
+        ]
+      },
+      "night-ground": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "hsl(236.5 54.8% 12.2%)",
+        "tonalRamp": [
+          "#1B1C32",
+          "#24275C",
+          "#282E8A",
+          "#343BB2",
+          "#5960CF",
+          "#898DDC",
+          "#BDBFE5",
+          "#EEEFF6"
+        ]
+      },
+      "night-card": {
+        "role": "neutral",
+        "displayName": "Night Card",
+        "canonical": "hsl(236.1 50% 18%)",
+        "tonalRamp": [
+          "#1C1D31",
+          "#262A59",
+          "#2D3286",
+          "#3941AC",
+          "#5E65C9",
+          "#8C91D9",
+          "#BFC1E3",
+          "#EFEFF6"
+        ]
+      },
+      "night-wash": {
+        "role": "neutral",
+        "displayName": "Night Wash",
+        "canonical": "hsl(235.3 45.1% 22.2%)",
+        "tonalRamp": [
+          "#1D1E30",
+          "#292C57",
+          "#313782",
+          "#3F47A7",
+          "#646BC4",
+          "#9095D5",
+          "#C1C3E2",
+          "#EFF0F5"
+        ]
+      },
+      "night-line": {
+        "role": "neutral",
+        "displayName": "Night Line",
+        "canonical": "hsl(235.6 41.5% 25.5%)",
+        "tonalRamp": [
+          "#1E1F2F",
+          "#2B2E55",
+          "#343A7E",
+          "#434AA2",
+          "#676EC0",
+          "#9397D2",
+          "#C2C4E0",
+          "#EFF0F5"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "hsl(230 46.2% 94.9%)",
+        "tonalRamp": [
+          "#1D2030",
+          "#283057",
+          "#303E82",
+          "#3E4FA8",
+          "#6273C5",
+          "#8F9BD6",
+          "#C0C6E2",
+          "#EFF0F5"
+        ]
+      },
+      "night-ink-muted": {
+        "role": "neutral",
+        "displayName": "Night Ink Muted",
+        "canonical": "hsl(232.7 28.7% 72%)",
+        "tonalRamp": [
+          "#20222C",
+          "#31354E",
+          "#404673",
+          "#525A94",
+          "#757DB3",
+          "#9DA2C8",
+          "#C7C9DC",
+          "#F0F1F4"
+        ]
+      },
+      "night-primary": {
+        "role": "primary",
+        "displayName": "Night Primary (Deep Ink)",
+        "canonical": "hsl(237 58% 34%)",
+        "tonalRamp": [
+          "#1A1B32",
+          "#22255D",
+          "#252B8D",
+          "#3037B5",
+          "#565CD2",
+          "#868BDF",
+          "#BCBEE6",
+          "#EEEFF6"
+        ]
+      },
+      "night-rail": {
+        "role": "neutral",
+        "displayName": "Night Rail",
+        "canonical": "hsl(237.5 65.1% 21.4%)",
+        "tonalRamp": [
+          "#191A34",
+          "#1F2161",
+          "#1F2493",
+          "#282EBD",
+          "#4E54DA",
+          "#8185E4",
+          "#B9BBE9",
+          "#EEEEF7"
+        ]
+      },
+      "night-ring": {
+        "role": "neutral",
+        "displayName": "Night Ring",
+        "canonical": "hsl(232 60% 78%)",
+        "tonalRamp": [
+          "#1A1D33",
+          "#21295E",
+          "#24328F",
+          "#2E40B8",
+          "#5465D4",
+          "#8591E0",
+          "#BBC1E7",
+          "#EEEFF6"
+        ]
+      },
+      "night-on-air": {
+        "role": "secondary",
+        "displayName": "Night On-Air Red",
+        "canonical": "hsl(4.8 100% 68.4%)",
+        "tonalRamp": [
+          "#3B1511",
+          "#73150D",
+          "#B20E00",
+          "#E61200",
+          "#FF3A29",
+          "#FF7266",
+          "#F6B2AC",
+          "#F9ECEB"
+        ]
+      },
+      "night-line-green": {
+        "role": "tertiary",
+        "displayName": "Night Line Green",
+        "canonical": "hsl(149 58.6% 49.2%)",
+        "tonalRamp": [
+          "#1A3326",
+          "#225E3F",
+          "#258E58",
+          "#30B671",
+          "#55D392",
+          "#86DFB1",
+          "#BCE7D0",
+          "#EEF6F2"
+        ]
+      },
+      "tile-sky": {
+        "role": "neutral",
+        "displayName": "Tile Sky",
+        "canonical": "#BFE3F5",
+        "tonalRamp": [
+          "#172C36",
+          "#1B4D65",
+          "#18719A",
+          "#1F91C7",
+          "#46B1E2",
+          "#7BC7EA",
+          "#B6DBEC",
+          "#EDF4F7"
+        ]
+      },
+      "tile-periwinkle": {
+        "role": "neutral",
+        "displayName": "Tile Periwinkle",
+        "canonical": "#C9D4FF",
+        "tonalRamp": [
+          "#111A3B",
+          "#0D2173",
+          "#0024B2",
+          "#002EE6",
+          "#2954FF",
+          "#6685FF",
+          "#ACBBF6",
+          "#EBEEF9"
+        ]
+      },
+      "tile-fog": {
+        "role": "neutral",
+        "displayName": "Tile Fog",
+        "canonical": "#D9DCEB",
+        "tonalRamp": [
+          "#20222D",
+          "#30364F",
+          "#3E4774",
+          "#505C95",
+          "#747EB4",
+          "#9CA3C9",
+          "#C6CADC",
+          "#F0F1F4"
+        ]
+      },
+      "tile-lilac": {
+        "role": "neutral",
+        "displayName": "Tile Lilac",
+        "canonical": "#E3D2FF",
+        "tonalRamp": [
+          "#21113B",
+          "#340D73",
+          "#4400B2",
+          "#5800E6",
+          "#7B29FF",
+          "#A166FF",
+          "#C9ACF6",
+          "#F1EBF9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Wordmark",
+        "purpose": "The Banter wordmark in the rail only (wdth 62)."
+      },
+      "headline": {
+        "displayName": "Call-sign Headline",
+        "purpose": "Conversation name in the header; 22px on phones. Empty/error states and modal title use 20-24px."
+      },
+      "title": {
+        "displayName": "Call-sign Title",
+        "purpose": "Room names in rail rows."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Message text; composer field is 16px/22px."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Sender names, previews, sublines, system lines."
+      },
+      "label": {
+        "displayName": "Call-sign Label",
+        "purpose": "Lamp, live labels, day separators, tabs, button labels (11-13px)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "menu",
+        "value": "0 12px 32px -12px rgb(20 22 58 / 0.35)",
+        "purpose": "Dropdown menus."
+      },
+      {
+        "name": "modal",
+        "value": "0 24px 64px -24px rgb(11 13 38 / 0.55)",
+        "purpose": "Dialog, over a #0B0D26 55% scrim."
+      },
+      {
+        "name": "live-pill",
+        "value": "0 8px 20px -8px hsl(var(--on-air) / 0.7)",
+        "purpose": "Floating new-messages pill."
+      },
+      {
+        "name": "lamp-halo",
+        "value": "0 0 0 3px hsl(var(--on-air) / 0.22)",
+        "purpose": "Dot of a person on air."
+      }
+    ],
+    "motion": [
+      {
+        "name": "modal-fade",
+        "value": "160ms ease-out",
+        "purpose": "Scrim fade in."
+      },
+      {
+        "name": "modal-rise",
+        "value": "200ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Dialog rises 8px into place."
+      },
+      {
+        "name": "live-state",
+        "value": "300ms color/box-shadow",
+        "purpose": "Lines chip turning on air and back."
+      },
+      {
+        "name": "state-default",
+        "value": "150ms colors (Tailwind transition-colors)",
+        "purpose": "Hover and pressed fills."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Send (Primary Button)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The primary action: Send in the composer, Try again in error states.",
+      "html": "<button class=\"ds-btn-primary\">Send</button>",
+      "css": ".ds-btn-primary{height:36px;padding:0 16px;border:0;border-radius:12px;background:hsl(var(--primary,237.1 60.6% 26.9%));color:#fff;font-family:Archivo,system-ui,sans-serif;font-size:14px;font-weight:800;font-variation-settings:'wdth' 68;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;transition:opacity .15s}.ds-btn-primary:hover{opacity:.9}.ds-btn-primary:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4px #1B1F6E}.ds-btn-primary:disabled{opacity:.4;cursor:not-allowed}"
+    },
+    {
+      "name": "New Room (Create Button)",
+      "kind": "button",
+      "refersTo": "button-create",
+      "description": "Signal yellow, only for creation actions.",
+      "html": "<button class=\"ds-btn-create\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>New room</button>",
+      "css": ".ds-btn-create{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border:0;border-radius:8px;background:#F2B705;color:#14163A;font-family:Archivo,system-ui,sans-serif;font-size:13px;font-weight:800;font-variation-settings:'wdth' 68;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;transition:filter .15s}.ds-btn-create:hover{filter:brightness(.95)}.ds-btn-create:focus-visible{outline:none;box-shadow:0 0 0 2px #fff}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Remove, leave, delete: outlined red, never filled.",
+      "html": "<button class=\"ds-btn-destructive\">Leave room</button>",
+      "css": ".ds-btn-destructive{height:40px;padding:8px 16px;border:1px solid rgb(204 43 31/.5);border-radius:6px;background:transparent;color:#CC2B1F;font-family:Archivo,system-ui,sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s}.ds-btn-destructive:hover{background:rgb(204 43 31/.1)}.ds-btn-destructive:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4px #1B1F6E}"
+    },
+    {
+      "name": "Header Action",
+      "kind": "button",
+      "refersTo": "button-header-action",
+      "description": "Call, Video, Find, Info in the conversation header.",
+      "html": "<button class=\"ds-btn-action\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg>Find</button>",
+      "css": ".ds-btn-action{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid #DADDEB;border-radius:8px;background:#fff;color:#1B1F6E;font-family:Archivo,system-ui,sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}.ds-btn-action:hover{background:#E6E8F7}.ds-btn-action:focus-visible{outline:none;box-shadow:0 0 0 2px #1B1F6E}.ds-btn-action[aria-pressed=true]{border-color:#1B1F6E;background:#E6E8F7}"
+    },
+    {
+      "name": "Composer",
+      "kind": "input",
+      "refersTo": "composer",
+      "description": "Attach, auto-growing field, emoji, Send in one white tray.",
+      "html": "<form class=\"ds-composer\"><button type=\"button\" class=\"ds-tool\" aria-label=\"Attach\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48\"/></svg></button><input class=\"ds-field\" placeholder=\"Say something to Night Owls…\"><button type=\"button\" class=\"ds-send\">Send</button></form>",
+      "css": ".ds-composer{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 8px;border:1px solid #DADDEB;border-radius:16px;background:#fff;font-family:Archivo,system-ui,sans-serif}.ds-composer:focus-within{border-color:#1B1F6E}.ds-tool{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#5A5E80;cursor:pointer}.ds-tool:hover{background:#E6E8F7;color:#14163A}.ds-field{flex:1;min-width:0;border:0;background:transparent;font:16px/22px Archivo,system-ui,sans-serif;color:#14163A;outline:none}.ds-field::placeholder{color:#5A5E80}.ds-send{height:36px;padding:0 16px;border:0;border-radius:12px;background:#1B1F6E;color:#fff;font-size:14px;font-weight:800;font-variation-settings:'wdth' 68;text-transform:uppercase;cursor:pointer}.ds-send:hover{opacity:.9}"
+    },
+    {
+      "name": "Room Row",
+      "kind": "nav",
+      "refersTo": "room-row",
+      "description": "Rail row: room tile, call-sign name, preview, time, unread badge.",
+      "html": "<div class=\"ds-rail\"><button class=\"ds-row\"><span class=\"ds-tile\">NO</span><span class=\"ds-txt\"><span class=\"ds-name\">Night Owls</span><span class=\"ds-prev\">Ada: who is up for Friday?</span></span><span class=\"ds-side\"><time>9:41</time><span class=\"ds-badge\">3</span></span></button><button class=\"ds-row\" aria-current=\"true\"><span class=\"ds-tile ds-t2\">BC</span><span class=\"ds-txt\"><span class=\"ds-name\">Book Club</span><span class=\"ds-prev ds-quiet\">You: chapter 4 tonight</span></span><span class=\"ds-side\"><time>Tue</time></span></button></div>",
+      "css": ".ds-rail{background:#1B1F6E;color:#fff;font-family:Archivo,system-ui,sans-serif;width:336px}.ds-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 20px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;transition:background .15s}.ds-row:hover{background:#2D3180}.ds-row[aria-current=true]{background:#2F3488}.ds-row:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #fff}.ds-tile{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#BFE3F5;color:#14163A;font-size:14px;font-weight:800;font-variation-settings:'wdth' 68}.ds-t2{background:#E3D2FF}.ds-txt{flex:1;min-width:0}.ds-name{display:block;font-size:17px;font-weight:800;line-height:1.25;font-variation-settings:'wdth' 68;text-transform:uppercase;letter-spacing:.02em}.ds-prev{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-quiet{font-weight:400;color:#B9BCE0}.ds-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;align-self:flex-start;font-size:12px;color:#B9BCE0}.ds-badge{min-width:20px;padding:0 6px;border-radius:9999px;background:#CC2B1F;color:#fff;font-weight:800;line-height:20px;text-align:center}"
+    },
+    {
+      "name": "On-Air Lamp",
+      "kind": "custom",
+      "refersTo": "on-air-lamp",
+      "description": "Signature: socket connection lamp beside the wordmark.",
+      "html": "<div class=\"ds-desk\"><span class=\"ds-lamp\"><span class=\"ds-dot\"></span>On air</span><span class=\"ds-lamp ds-off\"><span class=\"ds-dot\"></span>Off air · reconnecting</span></div>",
+      "css": ".ds-desk{display:flex;gap:12px;padding:16px;background:#1B1F6E;font-family:Archivo,system-ui,sans-serif}.ds-lamp{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;background:#CC2B1F;color:#fff;font-size:11px;font-weight:800;line-height:1;font-variation-settings:'wdth' 68;text-transform:uppercase;letter-spacing:.02em}.ds-dot{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgb(255 255 255/.3)}.ds-off{background:transparent;border:1px solid rgb(185 188 224/.5);color:#B9BCE0}.ds-off .ds-dot{background:rgb(185 188 224/.6);box-shadow:none}"
+    },
+    {
+      "name": "Lines Board Chips",
+      "kind": "chip",
+      "refersTo": null,
+      "description": "Who is on the line; the person typing turns on-air red.",
+      "html": "<ul class=\"ds-lines\"><li class=\"ds-line ds-live\"><span class=\"ds-ld\"></span>ada<span class=\"ds-ll\">On air · typing</span></li><li class=\"ds-line\"><span class=\"ds-ld\"></span>tomi<span class=\"ds-ll\">On the line</span></li></ul>",
+      "css": ".ds-lines{display:flex;gap:8px;margin:0;padding:8px 16px;list-style:none;background:#fff;border-bottom:1px solid #DADDEB;font-family:Archivo,system-ui,sans-serif}.ds-line{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid #DADDEB;border-radius:8px;color:#14163A;font-size:13px;font-weight:700;transition:color .3s,border-color .3s}.ds-ld{width:8px;height:8px;border-radius:50%;background:#1F9D57}.ds-ll{font-size:11px;font-weight:800;color:#5A5E80;font-variation-settings:'wdth' 68;text-transform:uppercase;letter-spacing:.02em}.ds-live{border-color:#CC2B1F;color:#CC2B1F}.ds-live .ds-ld{background:#CC2B1F;box-shadow:0 0 0 3px rgb(204 43 31/.22)}.ds-live .ds-ll{color:#CC2B1F}"
+    },
+    {
+      "name": "Message Bubbles and Delivery Mark",
+      "kind": "custom",
+      "refersTo": "bubble-own",
+      "description": "Other and own bubbles; the fixed-slot mark: hollow sending, filled sent, struck failed.",
+      "html": "<div class=\"ds-thread\"><div class=\"ds-other\">Anyone around tonight?</div><div class=\"ds-own\">On my way</div><div class=\"ds-st\"><span class=\"ds-mk ds-sent\"></span>Sent 9:41</div><div class=\"ds-own ds-fail\">Bring snacks</div><div class=\"ds-st\"><span class=\"ds-mk ds-failed\"></span><b class=\"ds-red\">Not sent</b> · <button class=\"ds-retry\">Retry</button></div></div>",
+      "css": ".ds-thread{display:flex;flex-direction:column;gap:4px;padding:16px;background:#EEF0F6;font-family:Archivo,system-ui,sans-serif;font-size:15px;line-height:1.45}.ds-other{align-self:flex-start;padding:8px 14px;border:1px solid #DADDEB;border-radius:16px;background:#fff;color:#14163A}.ds-own{align-self:flex-end;padding:8px 14px;border-radius:16px;background:#1B1F6E;color:#fff}.ds-fail{box-shadow:0 0 0 2px #EEF0F6,0 0 0 4px #CC2B1F}.ds-st{align-self:flex-end;display:flex;align-items:center;gap:6px;font-size:12px;color:#5A5E80}.ds-mk{position:relative;width:10px;height:10px;border-radius:50%;border:2px solid #5A5E80;box-sizing:border-box}.ds-sent{border-color:#1B1F6E;background:#1B1F6E}.ds-failed{border-color:#CC2B1F}.ds-failed::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:2px;background:#CC2B1F;transform:translate(-50%,-50%) rotate(-45deg)}.ds-red{color:#CC2B1F}.ds-retry{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#14163A;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.ds-retry:hover{text-decoration:none}.ds-retry:focus-visible{outline:2px solid #1B1F6E;border-radius:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Phone-in Show",
+    "overview": "**Creative North Star: \"The Phone-in Show\"**\n\nEvery conversation is a live radio call-in. The broadcast-blue rail is the studio desk: station ident, the ON AIR connection lamp, and room rows ranked by last activity. The conversation pane is the cool, lit studio floor where the talk happens. The system exists to make three facts readable at a glance: who is on the line, who is on air (typing), and whether your message went out.\n\nDensity is that of a working chat client, not a showcase: 13 to 17px names and previews, 15px messages, flat white surfaces on a cool ground, a single saturated blue for structure and ownership. Colour is rationed by meaning. Red is the broadcast lamp and lights only for live states; yellow is the signal flag for creating something; green says someone is on the line. Everything else is ink blue on white or white on ink blue.\n\nThe world refuses a Discord-style dark gamer server (dark mode is ink-blue night, never black, never neon violet) and corporate SaaS neutrality (the rail is saturated blue, not grey). The purple-to-blue gradient, gradient text and green own bubbles are retired.",
+    "keyCharacteristics": [
+      "Broadcast-blue rail (336px desktop) against a cool light studio ground with white cards.",
+      "Names and labels set as call-signs: Archivo condensed to wdth 68, in their own case (never all-caps).",
+      "On-air red for live states only; signal yellow for creation only.",
+      "Delivery mark in a fixed slot under the last own message.",
+      "Flat surfaces; depth only for floating layers (menus, modal, the new-messages pill)."
+    ],
+    "rules": [
+      {
+        "name": "The Live Lamp Rule",
+        "body": "On-air red is reserved for live states: typing, unread, connection, failed send, new messages. It never fills a button, never decorates, never colours an avatar. Destructive actions are outlined red (50% red border, red text, 10% red hover wash), never filled.",
+        "section": "colors"
+      },
+      {
+        "name": "The Signal Flag Rule",
+        "body": "Signal yellow marks creation actions. Its one other use is the marker behind find matches. Avatar tiles, chips and status never use yellow or presence green.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink-Blue Night Rule",
+        "body": "Dark mode is ink-blue night (#0E1030 ground), never black and never a bright violet-blue. The dark primary and own bubble stay deep ink (#242989); the dark focus ring is light (#A5AEE9) so it reads on that ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Call-Sign Rule",
+        "body": "Room names, the header title, the wordmark and short live labels are set in the call-sign voice (wdth 68, in their own case, no extra tracking). Nothing in the app is set in all-caps: it read as shouting. At label sizes (14px and under) the width opens to 90 so mixed-case labels stay legible. Running text and people's names inside messages stay normal width.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Eyebrow Rule",
+        "body": "No small label sits above a heading. Status text lives beside or below the name it describes (the \"Lines open\" ident under the wordmark, the subline under the header title).",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Studio Rule",
+        "body": "Anything that sits in the layout is flat. Only menus, the modal and the live pill lift.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep on-air red (#CC2B1F) for typing, unread, the connection lamp, failed sends and the new-messages pill.",
+      "Do outline destructive actions in red (50% border, red text) and keep them unfilled.",
+      "Do reserve signal yellow (#F2B705) for creation actions, with ink text on it.",
+      "Do set room names, titles and short labels as call-signs (Archivo wdth 68, own case; wdth 90 at 14px and under).",
+      "Do show delivery as a mark in a fixed slot: hollow sending, filled sent, struck red failed with \"Not sent · Retry\".",
+      "Do draw avatar fallbacks from the five light tiles with ink initials; rooms square, people round.",
+      "Do keep dark mode on the ink-blue night ground (#0E1030) with the deep-ink primary (#242989) and light ring (#A5AEE9)."
+    ],
+    "donts": [
+      "Don't fill a button, avatar or decoration with on-air red.",
+      "Don't use yellow or presence green for avatar tiles, chips or anything that isn't creation or presence.",
+      "Don't use gradient fills or gradient text; the purple-to-blue gradient is retired. (The VU-tick pattern and the lines board's edge fade-out mask are drawn with gradient functions and stay.)",
+      "Don't make dark mode black, or brighten the primary into a violet-blue; that is the Discord look the product rejects.",
+      "Don't put a small label above a heading.",
+      "Don't colour own bubbles green or purple.",
+      "Don't add shadows to anything that sits in the layout."
+    ]
+  }
+}

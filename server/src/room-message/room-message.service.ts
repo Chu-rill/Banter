@@ -108,6 +108,10 @@ export class RoomMessageService {
     return data;
   }
 
+  async getRoomSummaries(userId: string) {
+    return this.roomMessageRepository.getRoomSummaries(userId);
+  }
+
   /**
    * Helper method to invalidate all message caches for a room
    */

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { friendApi } from "@/lib/api/friendApi";
-import { Users, UserPlus, Clock, Ban } from "lucide-react";
+import { Users, UserPlus, Clock } from "lucide-react";
 
 import FriendsTabs from "./FriendsTabs";
 import ErrorBanner from "./ErrorBanner";
@@ -21,12 +21,15 @@ export type FriendsTab = "all" | "pending" | "blocked" | "add";
 
 interface FriendsPanelProps {
   onSelectFriend?: (friend: User) => void;
+  selectedFriendId?: string;
+  /** Where the panel opens; "add" when the visitor asked to add a friend. */
+  initialTab?: FriendsTab;
 }
 
-export default function FriendsPanel({ onSelectFriend }: FriendsPanelProps) {
+export default function FriendsPanel({ onSelectFriend, selectedFriendId, initialTab = "all" }: FriendsPanelProps) {
   const { user } = useAuth();
   const { friends, listFriends, pending, listPendingRequests } = useFriends(); // use context
-  const [activeTab, setActiveTab] = useState<FriendsTab>("all");
+  const [activeTab, setActiveTab] = useState<FriendsTab>(initialTab);
   const [searchResults, setSearchResults] = useState<User[]>([]);
   const [defaultUsers, setDefaultUsers] = useState<User[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -125,7 +128,8 @@ export default function FriendsPanel({ onSelectFriend }: FriendsPanelProps) {
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
       const message =
-        err.response?.data?.message || `Failed to ${action} friend request`;
+        err.response?.data?.message ||
+        (action === "accept" ? "Couldn't accept the request. Try again." : "Couldn't decline the request. Try again.");
       setError(message);
     }
   };
@@ -139,7 +143,7 @@ export default function FriendsPanel({ onSelectFriend }: FriendsPanelProps) {
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
       const message =
-        err.response?.data?.message || "Failed to remove friend";
+        err.response?.data?.message || "Couldn't remove this friend. Try again.";
       setError(message);
     }
   };
@@ -158,9 +162,9 @@ export default function FriendsPanel({ onSelectFriend }: FriendsPanelProps) {
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string }; status?: number }; message?: string };
       if (err.response?.status === 409) {
-        setError("Friend request already exists");
+        setError("There's already a request between you two. Check Pending.");
       } else {
-        setError("Failed to send friend request");
+        setError("Couldn't send the request. Try again.");
       }
     }
   };
@@ -180,7 +184,7 @@ export default function FriendsPanel({ onSelectFriend }: FriendsPanelProps) {
       );
       setSearchResults(filteredUsers);
     } catch {
-      setError("Failed to search users");
+      setError("Couldn't search right now. Try again.");
     } finally {
       setLoading(false);
     }
@@ -189,11 +193,11 @@ export default function FriendsPanel({ onSelectFriend }: FriendsPanelProps) {
   const renderContent = () => {
     if (activeTab === "add") {
       return (
-        <div className="p-4 space-y-4">
+        <div className="space-y-3 px-5 py-2">
           <SearchInput
             value={searchTerm}
             onChange={setSearchTerm}
-            placeholder="Search users..."
+            placeholder="Find people by name"
             onSearch={handleSearch}
           />
 
@@ -204,11 +208,11 @@ export default function FriendsPanel({ onSelectFriend }: FriendsPanelProps) {
               {searchTerm.trim() ? (
                 // Search results section
                 searchResults.length === 0 ? (
-                  <EmptyState icon={UserPlus} message="No users found" />
+                  <EmptyState icon={UserPlus} message="No one by that name. Check the spelling, or try part of it." />
                 ) : (
                   <>
-                    <h3 className="text-sm font-medium text-muted-foreground px-2">
-                      Search Results
+                    <h3 className="callsign px-2 text-[11px] font-extrabold text-muted-foreground">
+                      Results
                     </h3>
                     {searchResults.map((user) => (
                       <UserSearchCard
@@ -224,13 +228,13 @@ export default function FriendsPanel({ onSelectFriend }: FriendsPanelProps) {
               ) : defaultUsers.length === 0 ? (
                 <EmptyState
                   icon={UserPlus}
-                  message="No suggested users available"
+                  message="No suggestions yet. Search for a friend by name above."
                 />
               ) : (
                 // Suggested users section
                 <>
-                  <h3 className="text-sm font-medium text-muted-foreground px-2">
-                    Suggested Users
+                  <h3 className="callsign px-2 text-[11px] font-extrabold text-muted-foreground">
+                    People you might know
                   </h3>
                   {defaultUsers.map((user) => (
                     <UserSearchCard
@@ -259,30 +263,33 @@ export default function FriendsPanel({ onSelectFriend }: FriendsPanelProps) {
         senderId: p.requesterId,
         receiverId: p.receiverId,
       }));
-      emptyMessage = "No pending friend requests";
+      emptyMessage = "No requests waiting. When someone adds you, it shows up here.";
     } else if (activeTab === "blocked") {
       filteredFriendEntries = friends.filter((f: FriendEntry) => f.status === "BLOCKED");
-      emptyMessage = "No blocked users";
+      emptyMessage = "You haven't blocked anyone.";
     } else if (activeTab === "all") {
       filteredFriendEntries = friends.filter((f: FriendEntry) => f.status === "ACCEPTED");
-      emptyMessage = "No friends yet";
+      emptyMessage = "No friends yet. Find people by name and send a request; once they accept, you can message them here.";
     }
 
     if (filteredFriendEntries.length === 0) {
       return (
-        <div className="p-4">
-          <EmptyState icon={Users} message={emptyMessage} />
-        </div>
+        <EmptyState
+          icon={Users}
+          message={emptyMessage}
+          action={activeTab === "all" ? { label: "Find people", onClick: () => setActiveTab("add") } : undefined}
+        />
       );
     }
 
     return (
-      <div className="p-4 space-y-2">
+      <div className="py-1">
         {filteredFriendEntries.map((f: FriendEntry) => (
           <FriendCard
             key={f.friendshipId}
             friendship={f}
             currentUser={user}
+            selected={f.friend?.id === selectedFriendId}
             onRespond={handleRespond}
             onRemove={handleRemove}
             onMessage={(friend) => onSelectFriend?.(friend)}
@@ -299,9 +306,14 @@ export default function FriendsPanel({ onSelectFriend }: FriendsPanelProps) {
         setActiveTab={setActiveTab}
         tabs={tabs}
       />
-      <div className="flex-1 overflow-y-auto">
+      <div
+        role="tabpanel"
+        id="friends-panel"
+        aria-labelledby={`friends-tab-${activeTab}`}
+        className="flex-1 overflow-y-auto"
+      >
         {error && (
-          <div className="p-4">
+          <div className="px-5 pb-2">
             <ErrorBanner message={error} onClose={() => setError("")} />
           </div>
         )}

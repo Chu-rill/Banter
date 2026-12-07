@@ -102,7 +102,6 @@ export default function VideoCall({
     const shouldJoin = isOpen && roomId && (!hasJoinedRef.current || currentRoomRef.current !== roomId);
 
     if (shouldJoin) {
-      console.log("📞 VideoCall: Joining call for roomId:", roomId);
       hasJoinedRef.current = true;
       currentRoomRef.current = roomId;
       joinCall();
@@ -112,7 +111,6 @@ export default function VideoCall({
     return () => {
       // Only leave if we actually joined and are closing
       if (!isOpen && hasJoinedRef.current) {
-        console.log("📞 VideoCall: Leaving call for roomId:", currentRoomRef.current);
         leaveCall();
         hasJoinedRef.current = false;
         currentRoomRef.current = "";
@@ -133,25 +131,10 @@ export default function VideoCall({
     remoteStreams.forEach((stream, userId) => {
       const videoElement = remoteVideoRefs.current.get(userId);
       if (videoElement && stream) {
-        console.log(`Setting video srcObject for ${userId}:`, {
-          streamId: stream.id,
-          active: stream.active,
-          videoTracks: stream.getVideoTracks().length,
-          audioTracks: stream.getAudioTracks().length,
-        });
 
         videoElement.srcObject = stream;
         videoElement.volume = 1.0;
         videoElement.muted = false;
-
-        // Log all tracks
-        stream.getTracks().forEach((track) => {
-          console.log(`${track.kind} track:`, {
-            enabled: track.enabled,
-            readyState: track.readyState,
-            muted: track.muted,
-          });
-        });
 
         // Ensure video plays
         videoElement
@@ -168,6 +151,39 @@ export default function VideoCall({
     onClose();
   };
 
+  // The call takes over the screen, so it behaves as a modal dialog: focus
+  // moves to End call on open, Tab stays inside, and focus returns after.
+  const callRoot = useRef<HTMLDivElement>(null);
+  const endCallButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    endCallButton.current?.focus();
+    return () => previous?.focus?.();
+  }, [isOpen]);
+
+  const onCallKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape" && showAudioSettings) {
+      e.stopPropagation();
+      setShowAudioSettings(false);
+      return;
+    }
+    if (e.key !== "Tab" || !callRoot.current) return;
+    const items = callRoot.current.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], select, input, [tabindex]:not([tabindex="-1"])'
+    );
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
   if (!isOpen) return null;
 
   const callName = room?.name || friend?.username || "Call";
@@ -175,100 +191,42 @@ export default function VideoCall({
   // Audio-only call UI with speaking indicator
   if (!isVideoCall) {
     return (
-      <div className="fixed inset-0 z-50 bg-gray-900">
-        {/* Audio elements for remote streams - hidden debug info */}
-        {process.env.NODE_ENV === 'development' && (
-          <div className="fixed top-20 left-4 z-50 bg-black/80 p-2 rounded text-white text-xs hidden sm:block">
-            <div>Remote Streams: {remoteStreams.size}</div>
-            {Array.from(remoteStreams.entries()).map(([userId, stream]) => (
-              <div key={userId} className="mt-1">
-                User: {userId.slice(0, 8)} - Tracks:{" "}
-                {stream.getAudioTracks().length}
-              </div>
-            ))}
-          </div>
-        )}
-
+      <div
+        ref={callRoot}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${isVideoCall ? "Video" : "Voice"} call: ${callName}`}
+        onKeyDown={onCallKeyDown}
+        className="fixed inset-0 z-50 dark bg-background text-foreground"
+      >
         {Array.from(remoteStreams.entries()).map(([userId, stream]) => (
           <audio
             key={userId}
             ref={(el) => {
               if (el && stream) {
-                console.log("=== AUDIO SETUP START ===");
-                console.log(
-                  "Setting audio element srcObject for user:",
-                  userId
-                );
-                console.log("Stream details:", {
-                  id: stream.id,
-                  active: stream.active,
-                  audioTracks: stream.getAudioTracks().length,
-                  videoTracks: stream.getVideoTracks().length,
-                });
 
                 el.srcObject = stream;
                 el.volume = 1.0;
                 el.muted = false;
 
-                // Log audio tracks in detail
-                stream.getAudioTracks().forEach((track, index) => {
-                  console.log(`Audio track ${index} for ${userId}:`, {
-                    id: track.id,
-                    enabled: track.enabled,
-                    readyState: track.readyState,
-                    muted: track.muted,
-                    label: track.label,
-                  });
-
-                  // Listen for track events
-                  track.onended = () => {
-                    // console.error(`⚠️ Audio track ${index} ended for ${userId}`);
-                    console.log("Track state when ended:", {
-                      readyState: track.readyState,
-                      enabled: track.enabled,
-                    });
-                  };
-                  track.onmute = () =>
-                    console.log(`Audio track ${index} muted for ${userId}`);
-                  track.onunmute = () =>
-                    console.log(`Audio track ${index} unmuted for ${userId}`);
-                });
-
                 // Try to play with better error handling
-                console.log("Attempting to play audio...");
                 const playPromise = el.play();
                 if (playPromise !== undefined) {
                   playPromise
-                    .then(() => {
-                      console.log(`✓ Successfully playing audio for ${userId}`);
-                      console.log("Audio element state:", {
-                        paused: el.paused,
-                        muted: el.muted,
-                        volume: el.volume,
-                        readyState: el.readyState,
-                      });
-                    })
                     .catch((err) => {
                       console.error(
                         `✗ Error playing audio for ${userId}:`,
                         err
-                      );
-                      console.log(
-                        "Retrying with user interaction workaround..."
                       );
                       // Try unmuting and playing again
                       el.muted = false;
                       setTimeout(() => {
                         el.play().catch((e) => {
                           console.error("Retry failed:", e);
-                          console.log(
-                            "Audio element might need user interaction to play"
-                          );
                         });
                       }, 100);
                     });
                 }
-                console.log("=== AUDIO SETUP END ===");
               }
             }}
             autoPlay
@@ -278,13 +236,13 @@ export default function VideoCall({
         ))}
 
         {/* Header */}
-        <div className="flex items-center justify-between p-3 sm:p-4 bg-black/20 backdrop-blur-sm">
+        <div className="flex items-center justify-between p-3 sm:p-4 bg-card/60 backdrop-blur-sm">
           <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
             <div className="flex items-center space-x-2 min-w-0">
-              <div className="w-2 h-2 sm:w-3 sm:h-3 bg-green-500 rounded-full animate-pulse flex-shrink-0" />
-              <span className="text-white font-medium text-sm sm:text-base truncate">{callName}</span>
+              <div className="w-2 h-2 sm:w-3 sm:h-3 bg-online rounded-full animate-pulse flex-shrink-0" />
+              <span className="text-foreground font-medium text-sm sm:text-base truncate">{callName}</span>
             </div>
-            <span className="text-gray-300 text-xs sm:text-sm hidden sm:inline">
+            <span className="text-muted-foreground text-xs sm:text-sm hidden sm:inline">
               {participants.length + 1} participant
               {participants.length !== 0 ? "s" : ""}
             </span>
@@ -294,7 +252,8 @@ export default function VideoCall({
             variant="ghost"
             size="icon"
             onClick={handleEndCall}
-            className="text-white hover:bg-white/10 flex-shrink-0"
+            aria-label="Leave call"
+            className="text-foreground hover:bg-accent flex-shrink-0"
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </Button>
@@ -309,22 +268,22 @@ export default function VideoCall({
                 {/* Speaking indicator rings */}
                 {mediaState.audio && (
                   <>
-                    <div className="absolute inset-0 -m-2 sm:-m-3 rounded-full border-3 sm:border-4 border-green-500 animate-ping opacity-75"></div>
-                    <div className="absolute inset-0 -m-1 sm:-m-2 rounded-full border-2 sm:border-3 border-green-400 animate-pulse"></div>
+                    <div className="absolute inset-0 -m-2 sm:-m-3 rounded-full border-3 sm:border-4 border-online animate-ping opacity-75"></div>
+                    <div className="absolute inset-0 -m-1 sm:-m-2 rounded-full border-2 sm:border-3 border-online animate-pulse"></div>
                   </>
                 )}
 
-                <div className="relative w-24 h-24 sm:w-32 sm:h-32 bg-gradient-to-r from-purple-600 to-blue-600 rounded-full flex items-center justify-center text-white text-3xl sm:text-4xl font-semibold shadow-2xl">
+                <div className="relative w-24 h-24 sm:w-32 sm:h-32 bg-primary rounded-full flex items-center justify-center text-foreground text-3xl sm:text-4xl font-semibold shadow-2xl">
                   {user?.username?.[0]?.toUpperCase() || "U"}
                 </div>
 
                 {!mediaState.audio && (
-                  <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 w-8 h-8 sm:w-10 sm:h-10 bg-red-500 rounded-full flex items-center justify-center shadow-lg">
-                    <MicOff className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                  <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 w-8 h-8 sm:w-10 sm:h-10 bg-on-air rounded-full flex items-center justify-center shadow-lg">
+                    <MicOff className="w-4 h-4 sm:w-5 sm:h-5 text-on-air-foreground" />
                   </div>
                 )}
               </div>
-              <span className="text-white text-base sm:text-lg font-medium">You</span>
+              <span className="text-foreground text-base sm:text-lg font-medium">You</span>
             </div>
 
             {/* Remote participants */}
@@ -337,22 +296,22 @@ export default function VideoCall({
                   {/* Speaking indicator rings */}
                   {participant.mediaState.audio && (
                     <>
-                      <div className="absolute inset-0 -m-2 sm:-m-3 rounded-full border-3 sm:border-4 border-blue-500 animate-ping opacity-75"></div>
-                      <div className="absolute inset-0 -m-1 sm:-m-2 rounded-full border-2 sm:border-3 border-blue-400 animate-pulse"></div>
+                      <div className="absolute inset-0 -m-2 sm:-m-3 rounded-full border-3 sm:border-4 border-online animate-ping opacity-75"></div>
+                      <div className="absolute inset-0 -m-1 sm:-m-2 rounded-full border-2 sm:border-3 border-online animate-pulse"></div>
                     </>
                   )}
 
-                  <div className="relative w-24 h-24 sm:w-32 sm:h-32 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full flex items-center justify-center text-white text-3xl sm:text-4xl font-semibold shadow-2xl">
+                  <div className="relative w-24 h-24 sm:w-32 sm:h-32 bg-primary rounded-full flex items-center justify-center text-foreground text-3xl sm:text-4xl font-semibold shadow-2xl">
                     {participant.username?.[0]?.toUpperCase() || "U"}
                   </div>
 
                   {!participant.mediaState.audio && (
-                    <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 w-8 h-8 sm:w-10 sm:h-10 bg-red-500 rounded-full flex items-center justify-center shadow-lg">
-                      <MicOff className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                    <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 w-8 h-8 sm:w-10 sm:h-10 bg-on-air rounded-full flex items-center justify-center shadow-lg">
+                      <MicOff className="w-4 h-4 sm:w-5 sm:h-5 text-on-air-foreground" />
                     </div>
                   )}
                 </div>
-                <span className="text-white text-base sm:text-lg font-medium truncate max-w-[150px]">
+                <span className="text-foreground text-base sm:text-lg font-medium truncate max-w-[150px]">
                   {participant.username ||
                     `User ${participant.userId.slice(0, 8)}`}
                 </span>
@@ -366,11 +325,13 @@ export default function VideoCall({
           <div className="relative flex items-center justify-center space-x-3 sm:space-x-4">
             <button
               onClick={toggleAudio}
+            aria-label="Mute microphone"
+            aria-pressed={!mediaState.audio}
               className={cn(
                 "flex items-center justify-center rounded-full w-12 h-12 sm:w-14 sm:h-14 transition-colors shadow-xl",
                 mediaState.audio
-                  ? "bg-gray-700 hover:bg-gray-600 text-white"
-                  : "bg-red-600 hover:bg-red-700 text-white"
+                  ? "bg-secondary hover:bg-accent text-foreground"
+                  : "bg-on-air hover:brightness-110 text-on-air-foreground"
               )}
             >
               {mediaState.audio ? (
@@ -381,33 +342,38 @@ export default function VideoCall({
             </button>
 
             <button
+              ref={endCallButton}
               onClick={handleEndCall}
-              className="rounded-full w-14 h-14 sm:w-16 sm:h-16 bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-xl transition-colors"
+              aria-label="End call"
+              className="rounded-full w-14 h-14 sm:w-16 sm:h-16 bg-on-air hover:brightness-110 text-on-air-foreground flex items-center justify-center shadow-xl transition-colors"
             >
               <PhoneOff className="w-6 h-6 sm:w-7 sm:h-7" />
             </button>
 
             <button
               onClick={() => setShowAudioSettings(!showAudioSettings)}
-              className="flex items-center justify-center rounded-full w-12 h-12 sm:w-14 sm:h-14 bg-gray-700 hover:bg-gray-600 text-white transition-colors shadow-xl"
+            aria-label="Microphone settings"
+            aria-expanded={showAudioSettings}
+              className="flex items-center justify-center rounded-full w-12 h-12 sm:w-14 sm:h-14 bg-secondary hover:bg-accent text-foreground transition-colors shadow-xl"
             >
               <Settings className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
 
             {/* Audio Device Selector */}
             {showAudioSettings && (
-              <div className="absolute bottom-full mb-4 right-0 bg-gray-800 rounded-lg shadow-2xl p-4 min-w-[250px]">
-                <h4 className="text-white font-medium mb-3 text-sm">Audio Input</h4>
+              <div className="absolute bottom-full mb-4 right-0 bg-card rounded-lg shadow-2xl p-4 min-w-[250px]">
+                <h4 className="text-foreground font-medium mb-3 text-sm">Microphone</h4>
                 <div className="space-y-2 max-h-48 overflow-y-auto">
                   {audioDevices.map((device) => (
                     <button
                       key={device.deviceId}
                       onClick={() => handleAudioDeviceChange(device.deviceId)}
+                      aria-pressed={selectedAudioDevice === device.deviceId}
                       className={cn(
                         "w-full text-left px-3 py-2 rounded text-sm transition-colors",
                         selectedAudioDevice === device.deviceId
-                          ? "bg-purple-600 text-white"
-                          : "bg-gray-700 text-gray-200 hover:bg-gray-600"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-secondary text-foreground hover:bg-accent"
                       )}
                     >
                       {device.label || `Microphone ${device.deviceId.slice(0, 5)}`}
@@ -421,10 +387,10 @@ export default function VideoCall({
 
         {/* Connection Status */}
         {!isConnected && (
-          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/80 backdrop-blur-sm rounded-lg p-8">
+          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-background/85 backdrop-blur-sm rounded-lg p-8">
             <div className="flex flex-col items-center space-y-4">
-              <Loader size={100} color="#9b6bff" />
-              <p className="text-white">Connecting to call...</p>
+              <Loader size={72} label="" />
+              <p role="status" className="text-foreground">Connecting…</p>
             </div>
           </div>
         )}
@@ -434,15 +400,22 @@ export default function VideoCall({
 
   // Video call UI
   return (
-    <div className="fixed inset-0 z-50 bg-gray-900">
+    <div
+        ref={callRoot}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${isVideoCall ? "Video" : "Voice"} call: ${callName}`}
+        onKeyDown={onCallKeyDown}
+        className="fixed inset-0 z-50 dark bg-background text-foreground"
+      >
       {/* Header */}
-      <div className="flex items-center justify-between p-3 sm:p-4 bg-black/20 backdrop-blur-sm">
+      <div className="flex items-center justify-between p-3 sm:p-4 bg-card/60 backdrop-blur-sm">
         <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
           <div className="flex items-center space-x-2 min-w-0">
-            <div className="w-2 h-2 sm:w-3 sm:h-3 bg-green-500 rounded-full animate-pulse flex-shrink-0" />
-            <span className="text-white font-medium text-sm sm:text-base truncate">{callName}</span>
+            <div className="w-2 h-2 sm:w-3 sm:h-3 bg-online rounded-full animate-pulse flex-shrink-0" />
+            <span className="text-foreground font-medium text-sm sm:text-base truncate">{callName}</span>
           </div>
-          <span className="text-gray-300 text-xs sm:text-sm hidden sm:inline">
+          <span className="text-muted-foreground text-xs sm:text-sm hidden sm:inline">
             {participants.length + 1} participant
             {participants.length !== 0 ? "s" : ""}
           </span>
@@ -452,14 +425,15 @@ export default function VideoCall({
           variant="ghost"
           size="icon"
           onClick={handleEndCall}
-          className="text-white hover:bg-white/10 flex-shrink-0"
+          aria-label="Leave call"
+          className="text-foreground hover:bg-accent flex-shrink-0"
         >
           <X className="w-4 h-4 sm:w-5 sm:h-5" />
         </Button>
       </div>
 
       {/* Video Grid */}
-      <div className="flex-1 p-2 sm:p-4 h-[calc(100vh-140px)] sm:h-[calc(100vh-200px)]">
+      <div className="flex-1 p-2 sm:p-4 h-[calc(100dvh-140px)] sm:h-[calc(100dvh-200px)]">
         <div
           className={`grid gap-2 sm:gap-4 h-full ${
             participants.length === 0
@@ -470,7 +444,7 @@ export default function VideoCall({
           }`}
         >
           {/* Local Video */}
-          <div className="relative bg-gray-800 rounded-lg overflow-hidden">
+          <div className="relative bg-card rounded-lg overflow-hidden">
             <video
               ref={localVideoRef}
               autoPlay
@@ -480,18 +454,18 @@ export default function VideoCall({
             />
 
             {!mediaState.video && (
-              <div className="absolute inset-0 bg-gray-800 flex items-center justify-center">
-                <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-r from-purple-600 to-blue-600 rounded-full flex items-center justify-center text-white text-xl sm:text-2xl font-semibold">
+              <div className="absolute inset-0 bg-card flex items-center justify-center">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 bg-primary rounded-full flex items-center justify-center text-foreground text-xl sm:text-2xl font-semibold">
                   {user?.username?.[0]?.toUpperCase() || "U"}
                 </div>
               </div>
             )}
 
-            <div className="absolute bottom-1 left-1 sm:bottom-2 sm:left-2 bg-black/50 backdrop-blur-sm rounded px-2 py-0.5 sm:rounded-lg sm:px-3 sm:py-1">
+            <div className="absolute bottom-1 left-1 sm:bottom-2 sm:left-2 bg-background/70 backdrop-blur-sm rounded px-2 py-0.5 sm:rounded-lg sm:px-3 sm:py-1">
               <div className="flex items-center space-x-1 sm:space-x-2">
-                <span className="text-white text-xs sm:text-sm font-medium">You</span>
+                <span className="text-foreground text-xs sm:text-sm font-medium">You</span>
                 {!mediaState.audio && (
-                  <MicOff className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-red-400" />
+                  <MicOff className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-on-air" />
                 )}
               </div>
             </div>
@@ -501,7 +475,7 @@ export default function VideoCall({
           {participants.map((participant) => (
             <div
               key={participant.userId}
-              className="relative bg-gray-800 rounded-lg overflow-hidden"
+              className="relative bg-card rounded-lg overflow-hidden"
             >
               <video
                 ref={(el) => {
@@ -513,21 +487,21 @@ export default function VideoCall({
               />
 
               {!participant.mediaState.video && (
-                <div className="absolute inset-0 bg-gray-800 flex items-center justify-center">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full flex items-center justify-center text-white text-xl sm:text-2xl font-semibold">
+                <div className="absolute inset-0 bg-card flex items-center justify-center">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 bg-primary rounded-full flex items-center justify-center text-foreground text-xl sm:text-2xl font-semibold">
                     {participant.username?.[0]?.toUpperCase() || "U"}
                   </div>
                 </div>
               )}
 
-              <div className="absolute bottom-1 left-1 sm:bottom-2 sm:left-2 bg-black/50 backdrop-blur-sm rounded px-2 py-0.5 sm:rounded-lg sm:px-3 sm:py-1">
+              <div className="absolute bottom-1 left-1 sm:bottom-2 sm:left-2 bg-background/70 backdrop-blur-sm rounded px-2 py-0.5 sm:rounded-lg sm:px-3 sm:py-1">
                 <div className="flex items-center space-x-1 sm:space-x-2">
-                  <span className="text-white text-xs sm:text-sm font-medium truncate max-w-[100px] sm:max-w-none">
+                  <span className="text-foreground text-xs sm:text-sm font-medium truncate max-w-[100px] sm:max-w-none">
                     {participant.username ||
                       `User ${participant.userId.slice(0, 8)}`}
                   </span>
                   {!participant.mediaState.audio && (
-                    <MicOff className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-red-400" />
+                    <MicOff className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-on-air" />
                   )}
                 </div>
               </div>
@@ -537,15 +511,17 @@ export default function VideoCall({
       </div>
 
       {/* Controls */}
-      <div className="p-4 sm:p-6 bg-black/20 backdrop-blur-sm">
+      <div className="p-4 sm:p-6 bg-card/60 backdrop-blur-sm">
         <div className="relative flex items-center justify-center space-x-3 sm:space-x-4">
           <button
             onClick={toggleAudio}
+            aria-label="Mute microphone"
+            aria-pressed={!mediaState.audio}
             className={cn(
               "rounded-full w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center transition-colors shadow-lg",
               mediaState.audio
-                ? "bg-gray-700 hover:bg-gray-600 text-white"
-                : "bg-red-600 hover:bg-red-700 text-white"
+                ? "bg-secondary hover:bg-accent text-foreground"
+                : "bg-on-air hover:brightness-110 text-on-air-foreground"
             )}
           >
             {mediaState.audio ? (
@@ -558,11 +534,13 @@ export default function VideoCall({
           {isVideoCall && (
             <button
               onClick={toggleVideo}
+              aria-label="Turn off camera"
+              aria-pressed={!mediaState.video}
               className={cn(
                 "rounded-full w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center transition-colors shadow-lg",
                 mediaState.video
-                  ? "bg-gray-700 hover:bg-gray-600 text-white"
-                  : "bg-red-600 hover:bg-red-700 text-white"
+                  ? "bg-secondary hover:bg-accent text-foreground"
+                  : "bg-on-air hover:brightness-110 text-on-air-foreground"
               )}
             >
               {mediaState.video ? (
@@ -574,33 +552,38 @@ export default function VideoCall({
           )}
 
           <button
+            ref={endCallButton}
             onClick={handleEndCall}
-            className="rounded-full w-14 h-14 sm:w-16 sm:h-16 bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-lg transition-colors"
+            aria-label="End call"
+            className="rounded-full w-14 h-14 sm:w-16 sm:h-16 bg-on-air hover:brightness-110 text-on-air-foreground flex items-center justify-center shadow-lg transition-colors"
           >
             <PhoneOff className="w-6 h-6 sm:w-7 sm:h-7" />
           </button>
 
           <button
             onClick={() => setShowAudioSettings(!showAudioSettings)}
-            className="flex items-center justify-center rounded-full w-12 h-12 sm:w-14 sm:h-14 bg-gray-700 hover:bg-gray-600 text-white transition-colors shadow-lg"
+            aria-label="Microphone settings"
+            aria-expanded={showAudioSettings}
+            className="flex items-center justify-center rounded-full w-12 h-12 sm:w-14 sm:h-14 bg-secondary hover:bg-accent text-foreground transition-colors shadow-lg"
           >
             <Settings className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
 
           {/* Audio Device Selector */}
           {showAudioSettings && (
-            <div className="absolute bottom-full mb-4 right-0 bg-gray-800 rounded-lg shadow-2xl p-4 min-w-[250px]">
-              <h4 className="text-white font-medium mb-3 text-sm">Audio Input</h4>
+            <div className="absolute bottom-full mb-4 right-0 bg-card rounded-lg shadow-2xl p-4 min-w-[250px]">
+              <h4 className="text-foreground font-medium mb-3 text-sm">Microphone</h4>
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {audioDevices.map((device) => (
                   <button
                     key={device.deviceId}
                     onClick={() => handleAudioDeviceChange(device.deviceId)}
+                      aria-pressed={selectedAudioDevice === device.deviceId}
                     className={cn(
                       "w-full text-left px-3 py-2 rounded text-sm transition-colors",
                       selectedAudioDevice === device.deviceId
-                        ? "bg-purple-600 text-white"
-                        : "bg-gray-700 text-gray-200 hover:bg-gray-600"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-secondary text-foreground hover:bg-accent"
                     )}
                   >
                     {device.label || `Microphone ${device.deviceId.slice(0, 5)}`}
@@ -614,10 +597,10 @@ export default function VideoCall({
 
       {/* Connection Status */}
       {!isConnected && (
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/80 backdrop-blur-sm rounded-lg p-8">
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-background/85 backdrop-blur-sm rounded-lg p-8">
           <div className="flex flex-col items-center space-y-4">
-            <Loader size={100} color="#9b6bff" />
-            <p className="text-white">Connecting to call...</p>
+            <Loader size={72} label="" />
+            <p role="status" className="text-foreground">Connecting…</p>
           </div>
         </div>
       )}

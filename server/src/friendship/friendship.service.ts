@@ -139,9 +139,10 @@ export class FriendshipService {
         data: friendship,
       };
     } catch (error) {
+      const err = error instanceof Error ? error : new Error(String(error));
       this.logger.error(
-        `Failed to update friendship (${status}): ${error.message}`,
-        error.stack,
+        `Failed to update friendship (${status}): ${err.message}`,
+        err.stack,
       );
       throw new BadRequestException('Failed to update friendship');
     }

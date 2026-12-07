@@ -144,12 +144,19 @@ export class RoomService {
       throw new NotFoundException('Room not found');
     }
 
-    if (room.participants.length >= room.maxParticipants) {
+    // Existing members are re-attaching (opening the room, reconnecting):
+    // capacity and private-room approval only gate new members.
+    const isAlreadyMember = await this.roomRepository.isRoomMember(
+      roomId,
+      userId,
+    );
+
+    if (!isAlreadyMember && room.participants.length >= room.maxParticipants) {
       throw new BadRequestException('Room is full');
     }
 
     // If room is private, check if user has an approved join request
-    if (room.type === 'PRIVATE') {
+    if (!isAlreadyMember && room.type === 'PRIVATE') {
       const isCreator = room.creatorId === userId;
 
       if (!isCreator) {
@@ -175,12 +182,6 @@ export class RoomService {
         }
       }
     }
-
-    // Check if user is already a member
-    const isAlreadyMember = await this.roomRepository.isRoomMember(
-      roomId,
-      userId,
-    );
 
     const [newMember, user] = await Promise.all([
       this.roomRepository.joinRoom(roomId, userId),

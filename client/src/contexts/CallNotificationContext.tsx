@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import { useAuth } from "./AuthContext";
 import { socketService } from "@/lib/socket";
+import toast from "react-hot-toast";
 
 interface IncomingCall {
   callerId: string;
@@ -41,36 +42,27 @@ export function CallNotificationProvider({
   // Monitor socket connection state
   useEffect(() => {
     if (!isAuthenticated || !user) {
-      console.log("⚠️ Not authenticated or no user");
       return;
     }
 
     const socket = socketService.getCallSocket();
     if (!socket) {
-      console.log(
-        "⚠️ Call socket not available yet, will retry when available"
-      );
       // Retry after a short delay
       const timer = setTimeout(() => setSocketReady((prev) => !prev), 500);
       return () => clearTimeout(timer);
     }
 
     const handleConnect = () => {
-      console.log("✅ Call socket connected!");
       setSocketReady(true);
     };
 
     const handleDisconnect = () => {
-      console.log("❌ Call socket disconnected");
       setSocketReady(false);
     };
 
     // Set initial state
     if (socket.connected) {
-      console.log("✅ Call socket already connected");
       setSocketReady(true);
-    } else {
-      console.log("⚠️ Call socket not connected yet, waiting...");
     }
 
     socket.on("connect", handleConnect);
@@ -90,25 +82,17 @@ export function CallNotificationProvider({
 
     const socket = socketService.getCallSocket();
     if (!socket || !socket.connected) {
-      console.log("⚠️ Socket not ready for incoming call listener");
       return;
     }
 
-    console.log("✅ Setting up incoming call listener");
 
     const handleIncomingCall = (data: IncomingCall) => {
-      console.log("📞 Incoming call received:", {
-        from: data.callerName,
-        roomId: data.roomId,
-        isVideoCall: data.isVideoCall,
-      });
       setIncomingCall(data);
     };
 
     socket.on("incoming-call", handleIncomingCall);
 
     return () => {
-      console.log("🧹 Cleaning up incoming call listener");
       socket.off("incoming-call", handleIncomingCall);
     };
   }, [isAuthenticated, user, socketReady]);
@@ -118,22 +102,16 @@ export function CallNotificationProvider({
       const socket = socketService.getCallSocket();
       if (!socket) {
         console.error("❌ Call socket not available");
-        alert("Call connection not ready. Please try again.");
+        toast.error("Calls are still connecting. Try again in a moment.");
         return;
       }
 
       if (!socket.connected) {
         console.error("❌ Call socket not connected");
-        alert("Call connection not ready. Please try again.");
+        toast.error("Calls are still connecting. Try again in a moment.");
         return;
       }
 
-      console.log("📞 Initiating call:", {
-        roomId,
-        isVideoCall,
-        socketId: socket.id,
-        socketConnected: socket.connected,
-      });
 
       // Emit initiate-call event
       socket.emit("initiate-call", {
@@ -146,9 +124,7 @@ export function CallNotificationProvider({
       // Listen for confirmation
       socket.once(
         "call-initiated",
-        (data: { roomId: string; recipientCount: number }) => {
-          console.log("✅ Call initiated successfully:", data);
-          console.log(`📢 Notified ${data.recipientCount} recipient(s)`);
+        () => {
 
           // Dispatch custom event to trigger VideoCall component
           window.dispatchEvent(
@@ -162,7 +138,7 @@ export function CallNotificationProvider({
       // Listen for errors
       socket.once("error", (error: { code: string; message: string }) => {
         console.error("❌ Call initiation error:", error);
-        alert(`Failed to start call: ${error.message}`);
+        toast.error(error.message ? `Couldn't start the call: ${error.message}` : "Couldn't start the call. Try again.");
       });
     },
     [user]
@@ -171,7 +147,6 @@ export function CallNotificationProvider({
   const acceptCall = useCallback(() => {
     if (!incomingCall) return;
 
-    console.log("✅ Accepting call from:", incomingCall.callerName);
 
     // Dispatch custom event to open VideoCall component
     window.dispatchEvent(
@@ -189,7 +164,6 @@ export function CallNotificationProvider({
   const declineCall = useCallback(() => {
     if (!incomingCall) return;
 
-    console.log("❌ Declining call from:", incomingCall.callerName);
     setIncomingCall(null);
   }, [incomingCall]);
 

@@ -3,7 +3,7 @@
 import React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
-import { LoadingSpinner } from './LoadingSpinner';
+import { LoadingSpinner, type SpinnerSize, type SpinnerVariant } from './LoadingSpinner';
 
 const overlayVariants = cva(
   'fixed inset-0 z-50 flex items-center justify-center',
@@ -11,8 +11,8 @@ const overlayVariants = cva(
     variants: {
       variant: {
         default: 'bg-background/80 backdrop-blur-sm',
-        dark: 'bg-black/50 backdrop-blur-sm',
-        light: 'bg-white/80 backdrop-blur-sm',
+        dark: 'bg-[#0B0D26]/55',
+        light: 'bg-background/85',
         transparent: 'bg-transparent',
       },
     },
@@ -43,15 +43,15 @@ export interface LoadingOverlayProps
   message?: string;
   description?: string;
   showCard?: boolean;
-  spinnerSize?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
-  spinnerVariant?: 'default' | 'light' | 'dark' | 'accent' | 'gradient';
+  spinnerSize?: SpinnerSize;
+  spinnerVariant?: SpinnerVariant;
 }
 
 const LoadingOverlay = React.forwardRef<HTMLDivElement, LoadingOverlayProps>(
   ({ 
     className, 
     variant, 
-    message = 'Loading...', 
+    message = 'Loading…', 
     description,
     showCard = true,
     spinnerSize = 'xl',
@@ -69,7 +69,7 @@ const LoadingOverlay = React.forwardRef<HTMLDivElement, LoadingOverlayProps>(
         {...props}
       >
         <div className={cn(contentVariants({ variant: showCard ? 'default' : 'minimal' }))}>
-          <LoadingSpinner size={spinnerSize} variant={spinnerVariant} />
+          <LoadingSpinner size={spinnerSize} variant={spinnerVariant} label={message ? '' : undefined} />
           {message && (
             <h2 id="loading-title" className="text-lg font-semibold">
               {message}

@@ -1,10 +1,11 @@
 // components/chat/ChatWindow.tsx
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Room, User } from "@/types";
 import ChatHeader from "./ChatHeader";
-import ChatMessages from "./ChatMessages";
+import ChatMessages, { filterMessages } from "./ChatMessages";
+import LinesBoard from "./LinesBoard";
 import ChatInput from "./ChatInput";
 import FileUpload from "./FileUpload";
 import GroupInfo from "../room/GroupInfo/GroupInfo";
@@ -18,14 +19,14 @@ import { useAuth } from "@/contexts/AuthContext";
 interface ChatWindowProps {
   room?: Room;
   friend?: User;
-  onToggleSidebar: () => void;
+  onBack: () => void;
   onLeaveRoom?: () => void;
 }
 
 export default function ChatWindow({
   room,
   friend,
-  onToggleSidebar,
+  onBack,
   onLeaveRoom,
 }: ChatWindowProps) {
   const { user } = useAuth();
@@ -36,12 +37,33 @@ export default function ChatWindow({
   const directChat = useDirectChat(friend?.id || "");
 
   const isRoomChat = !!room;
-  const { messages, isLoading, sendMessage, startTyping, stopTyping } =
-    isRoomChat ? roomChat : directChat;
+  const chat = isRoomChat ? roomChat : directChat;
+  const { messages, isLoading, loadError, connected, sendMessage, retryMessage, reload, startTyping, stopTyping } = chat;
 
-  // For room chat, get typing users
-  const typingUsers = isRoomChat ? roomChat.typingUsers : [];
-  const isTyping = !isRoomChat ? directChat.isTyping : false;
+  // Who is on air (typing) right now.
+  const typingIds = isRoomChat
+    ? roomChat.typingUsers.map((u) => u.userId)
+    : directChat.isTyping && friend
+      ? [friend.id]
+      : [];
+  const linePeople = isRoomChat ? room?.participants ?? [] : friend ? [friend] : [];
+  const onlineCount = linePeople.filter((p) => p.id !== user?.id && p.isOnline).length;
+  const conversationName = (isRoomChat ? room?.name : friend?.username) ?? "this chat";
+
+  // Coming back from a dropout is worth a beat of reassurance: whatever was
+  // queued while off air has just gone out.
+  const [backOnAir, setBackOnAir] = useState(false);
+  const wasConnected = useRef(connected);
+  useEffect(() => {
+    if (connected && !wasConnected.current) {
+      setBackOnAir(true);
+      const t = window.setTimeout(() => setBackOnAir(false), 3500);
+      wasConnected.current = connected;
+      return () => window.clearTimeout(t);
+    }
+    if (!connected) setBackOnAir(false);
+    wasConnected.current = connected;
+  }, [connected]);
 
   const [showFileUpload, setShowFileUpload] = useState(false);
   const [showRoomDetails, setShowRoomDetails] = useState(false);
@@ -73,15 +95,23 @@ export default function ChatWindow({
     }
   };
 
+  const closeSearch = () => {
+    setShowSearch(false);
+    setSearchQuery("");
+  };
+
   return (
-    <div className="flex-1 flex flex-col h-full min-w-0">
+    <div className="flex h-full min-w-0 flex-1 flex-col">
       <ChatHeader
         room={room}
         friend={friend}
-        onToggleSidebar={onToggleSidebar}
+        onlineCount={onlineCount}
+        friendTyping={!isRoomChat && directChat.isTyping}
+        searchOpen={showSearch}
+        onBack={onBack}
         onStartVideoCall={handleStartVideoCall}
         onStartVoiceCall={handleStartVoiceCall}
-        onToggleSearch={() => setShowSearch(!showSearch)}
+        onToggleSearch={() => (showSearch ? closeSearch() : setShowSearch(true))}
         onShowDetails={() => {
           if (isRoomChat) {
             setShowRoomDetails(true);
@@ -91,28 +121,64 @@ export default function ChatWindow({
         }}
       />
 
-      {showSearch && (
-        <ChatSearch searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+      {showSearch ? (
+        <ChatSearch
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onClose={closeSearch}
+          scopeLabel={isRoomChat ? conversationName : `chat with ${conversationName}`}
+          matchCount={searchQuery.trim() ? filterMessages(messages, searchQuery).length : 0}
+        />
+      ) : (
+        <LinesBoard
+          people={linePeople}
+          typingIds={typingIds}
+          meId={user?.id}
+          variant={isRoomChat ? "room" : "dm"}
+        />
       )}
 
       <ChatMessages
         messages={messages}
-        typingUsers={typingUsers}
         isLoading={isLoading}
+        loadError={loadError}
+        onReload={reload}
+        onRetry={retryMessage}
         searchQuery={searchQuery}
-        isTyping={isTyping}
+        meId={user?.id}
+        conversationName={conversationName}
+        isDM={!isRoomChat}
       />
 
+      {backOnAir && (
+        <p
+          role="status"
+          className="flex items-center justify-center gap-2 border-t border-border bg-card px-4 py-1.5 text-[13px] text-foreground motion-safe:animate-[modal-fade_200ms_ease-out]"
+        >
+          <span aria-hidden="true" className="size-2 rounded-full bg-online" />
+          <span>
+            <span className="font-bold">Back on air.</span> Anything you sent while you were away is going out now.
+          </span>
+        </p>
+      )}
+
+      {!connected && !isLoading && (
+        <p
+          role="status"
+          className="flex items-center justify-center gap-2 border-t border-border bg-card px-4 py-1.5 text-[13px] text-on-air"
+        >
+          <span aria-hidden="true" className="size-2 rounded-full border-2 border-on-air" />
+          <span>
+            <span className="font-bold">Off air, reconnecting.</span> Anything you send goes out when you&apos;re back.
+          </span>
+        </p>
+      )}
+
       <ChatInput
-        roomId={room?.id}
-        friendId={friend?.id}
+        conversationName={conversationName}
         onSendMessage={(message) => {
-          // Only allow "TEXT" or "MEDIA" types and ensure type is defined
           if (message.type === "TEXT" || message.type === "MEDIA") {
-            sendMessage({
-              ...message,
-              type: message.type, // explicitly set type to satisfy type checker
-            });
+            sendMessage({ ...message, type: message.type });
           }
         }}
         onStartTyping={startTyping}
@@ -123,7 +189,6 @@ export default function ChatWindow({
       {showFileUpload && (
         <FileUpload
           onFileUploaded={(file) => {
-            console.log("onFileUploaded file:", file);
             // Map file.type (MIME type) to allowed mediaType values
             let mediaType: "VIDEO" | "IMAGE" | "AUDIO" | "FILE" = "FILE";
             if (file.type.startsWith("image/")) {

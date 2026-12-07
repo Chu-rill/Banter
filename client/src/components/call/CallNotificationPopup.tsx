@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { Phone, Video, PhoneOff, User } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Phone, Video, PhoneOff } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
 
 interface CallNotificationPopupProps {
   isOpen: boolean;
@@ -26,7 +26,6 @@ export default function CallNotificationPopup({
     if (!isOpen) return;
 
     const timer = setTimeout(() => {
-      console.log("⏰ Call timeout - auto declining");
       onDecline();
     }, 180000); // 3 minutes
 
@@ -35,66 +34,37 @@ export default function CallNotificationPopup({
 
   if (!isOpen) return null;
 
-  const callType = isVideoCall ? "Video" : "Voice";
 
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] animate-in fade-in duration-200" />
+      <div className="fixed inset-0 bg-[#0B0D26]/55 z-[9999] animate-in fade-in duration-200" />
 
       {/* Popup */}
       <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[10000] animate-in zoom-in-95 duration-200">
-        <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl p-8 w-[340px] max-w-[90vw]">
-          {/* Call type badge */}
-          <div className="flex justify-center mb-6">
-            <div
-              className={cn(
-                "px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2",
-                isVideoCall
-                  ? "bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400"
-                  : "bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400"
-              )}
-            >
-              {isVideoCall ? (
-                <Video className="w-4 h-4" />
-              ) : (
-                <Phone className="w-4 h-4" />
-              )}
-              Incoming {callType} call
-            </div>
+        <div role="alertdialog" aria-labelledby="incoming-call-name" aria-describedby="incoming-call-kind" className="bg-card border border-border rounded-3xl shadow-[0_24px_64px_-24px_rgb(11_13_38/0.55)] p-8 w-[340px] max-w-[90vw]">
+          {/* A caller on the line: the one moment the whole studio lights up. */}
+          <div className="mb-6 flex justify-center">
+            <span className="callsign inline-flex items-center gap-2 rounded-md bg-on-air px-2.5 py-1 text-[12px] font-extrabold text-on-air-foreground">
+              <span aria-hidden="true" className="size-2 rounded-full bg-on-air-foreground motion-safe:animate-pulse" />
+              Caller on the line
+            </span>
           </div>
 
-          {/* Avatar with pulse animation */}
-          <div className="flex justify-center mb-6 relative">
-            {/* Pulse rings */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-32 h-32 rounded-full bg-purple-500/20 animate-ping" />
+          <div className="relative mb-6 flex justify-center">
+            <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+              <div className="size-28 rounded-full bg-on-air/20 motion-safe:animate-ping" />
             </div>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-28 h-28 rounded-full bg-purple-500/30 animate-pulse" />
-            </div>
-
-            {/* Avatar */}
-            {callerAvatar ? (
-              <img
-                src={callerAvatar}
-                alt={callerName}
-                className="relative w-24 h-24 rounded-full object-cover shadow-xl"
-              />
-            ) : (
-              <div className="relative w-24 h-24 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 flex items-center justify-center text-white shadow-xl">
-                <User className="w-12 h-12" />
-              </div>
-            )}
+            <Avatar name={callerName} src={callerAvatar} seed={callerName} size="xl" className="relative ring-4 ring-card" />
           </div>
 
-          {/* Caller name */}
-          <div className="text-center mb-8">
-            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-1">
+          <div className="mb-8 text-center">
+            <h3 id="incoming-call-name" className="callsign truncate text-[28px] font-black leading-tight text-foreground">
               {callerName}
             </h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              wants to {isVideoCall ? "video" : "voice"} call with you
+            <p id="incoming-call-kind" className="mt-1 flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
+              {isVideoCall ? <Video className="size-4" aria-hidden="true" /> : <Phone className="size-4" aria-hidden="true" />}
+              {isVideoCall ? "is calling in on video" : "is calling in"}
             </p>
           </div>
 
@@ -103,32 +73,32 @@ export default function CallNotificationPopup({
             {/* Decline button */}
             <button
               onClick={onDecline}
-              className="flex flex-col items-center justify-center w-16 h-16 rounded-full bg-red-500 hover:bg-red-600 transition-all duration-200 hover:scale-110 shadow-lg group"
+              className="flex flex-col items-center justify-center w-16 h-16 rounded-full bg-on-air hover:brightness-110 transition shadow-lg group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
               aria-label="Decline call"
             >
-              <PhoneOff className="w-7 h-7 text-white" />
+              <PhoneOff className="w-7 h-7 text-on-air-foreground" />
             </button>
 
             {/* Accept button */}
             <button
               onClick={onAccept}
-              className="flex flex-col items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 transition-all duration-200 hover:scale-110 shadow-lg group animate-pulse"
+              className="flex flex-col items-center justify-center w-16 h-16 rounded-full bg-online hover:brightness-95 transition shadow-lg group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
               aria-label="Accept call"
             >
               {isVideoCall ? (
-                <Video className="w-9 h-9 text-white" />
+                <Video className="w-9 h-9 text-white dark:text-background" />
               ) : (
-                <Phone className="w-9 h-9 text-white" />
+                <Phone className="w-9 h-9 text-white dark:text-background" />
               )}
             </button>
           </div>
 
           {/* Button labels */}
           <div className="flex justify-center gap-6 mt-3">
-            <span className="text-xs text-gray-600 dark:text-gray-400 w-16 text-center">
+            <span className="text-xs text-muted-foreground w-16 text-center">
               Decline
             </span>
-            <span className="text-xs text-gray-600 dark:text-gray-400 w-20 text-center">
+            <span className="text-xs text-muted-foreground w-20 text-center">
               Accept
             </span>
           </div>

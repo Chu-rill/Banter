@@ -11,7 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import { authApi } from "@/lib/api";
 import { socketService } from "@/lib/socket";
-import { AuthResponse, User } from "@/types/index";
+import { User } from "@/types/index";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
 interface AuthContextType {
@@ -143,7 +143,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
           TokenStorage.setRefreshToken(response.refreshToken);
         }
         // Then set user
-        console.log("Login response data:", response.data);
         setUser(response.data);
         // Navigate after state is set
         router.push("/chat");
@@ -167,7 +166,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   ) => {
     try {
       setIsLoading(true);
-      const response = await authApi.register(username, email, password);
+      await authApi.register(username, email, password);
 
       // After successful registration, redirect to check-email page
       router.push(`/check-email?email=${encodeURIComponent(email)}`);
@@ -309,7 +308,7 @@ export function withAuth<P extends object>(Component: React.ComponentType<P>) {
 
     if (isLoading) {
       return (
-        <div className="min-h-screen flex items-center justify-center">
+        <div className="min-h-dvh flex items-center justify-center">
           <LoadingSpinner size="xl" />
         </div>
       );

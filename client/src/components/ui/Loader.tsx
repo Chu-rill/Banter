@@ -1,62 +1,53 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
+import { cn } from "@/lib/utils";
 
 type LoaderProps = {
-  size?: number; // default 80
-  color?: string; // default #8d7958
-  speed?: number; // default 1.5 (seconds per rotation)
+  /** Box size in px; the meter scales to fit. Default 80. */
+  size?: number;
+  /** Bar colour. Default: the ring token (ink by day, periwinkle at night). */
+  color?: string;
+  /** Seconds per bounce. Default 0.9. */
+  speed?: number;
+  /** Announced to screen readers. Pass "" when a visible label says it already. */
+  label?: string;
+  className?: string;
 };
 
+/**
+ * The level meter: four bars bouncing like a live mic input, the studio's
+ * own way of saying "hold the line". Under reduced motion the bars rest at
+ * a fixed meter shape instead of moving.
+ */
 export default function Loader({
   size = 80,
-  color = "#8d7958",
-  speed = 1.5,
+  color = "hsl(var(--ring))",
+  speed = 0.9,
+  label = "Loading",
+  className,
 }: LoaderProps) {
-  useEffect(() => {
-    // Only inject styles once
-    if (
-      typeof document !== "undefined" &&
-      !document.getElementById("loader-styles")
-    ) {
-      const style = document.createElement("style");
-      style.id = "loader-styles";
-      style.innerHTML = `
-.loader {
-  --c: #8d7958 91%,#0000;
-  --speed: 1.5s;
-  background:
-    radial-gradient(30% 50% at -3px 55%, var(--c)) top right,
-    radial-gradient(30% 50% at -3px 45%, var(--c)) bottom right,
-    radial-gradient(30% 50% at calc(100% + 3px) 55%, var(--c)) top left,
-    radial-gradient(30% 50% at calc(100% + 3px) 45%, var(--c)) bottom left,
-    radial-gradient(50% 30% at 45% calc(100% + 3px), var(--c)) top right,
-    radial-gradient(50% 30% at 45% -3px, var(--c)) bottom right,
-    radial-gradient(50% 30% at 55% calc(100% + 3px), var(--c)) top left,
-    radial-gradient(50% 30% at 55% -3px, var(--c)) bottom left;
-  background-size: 50.1% 50.1%;
-  background-repeat: no-repeat;
-  -webkit-mask: radial-gradient(circle 5px, #0000 90%, #000);
-  animation: l8 var(--speed) infinite linear;
-}
-@keyframes l8 {
-  100% { transform: rotate(1turn); }
-}`;
-      document.head.appendChild(style);
-    }
-  }, []);
-
+  const bar = Math.max(2, Math.round(size * 0.13));
+  const gap = Math.max(1.5, size * 0.09);
   return (
-    <div
-      className="loader"
+    <span
+      role={label ? "status" : undefined}
+      aria-label={label || undefined}
+      aria-hidden={label ? undefined : true}
+      className={cn("level-meter inline-flex shrink-0 items-center justify-center", className)}
       style={
         {
-          width: `${size}px`,
-          aspectRatio: "1",
-          "--c": `${color} 91%,#0000`,
-          "--speed": `${speed}s`,
-        } as React.CSSProperties & { "--c": string; "--speed": string }
+          width: size,
+          height: size,
+          gap,
+          "--meter-color": color,
+          "--meter-speed": `${speed}s`,
+        } as React.CSSProperties
       }
-    />
+    >
+      {[0, 1, 2, 3].map((i) => (
+        <span key={i} className="level-meter-bar" style={{ width: bar }} />
+      ))}
+    </span>
   );
 }
